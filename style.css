@@ -507,3 +507,118 @@ a { color: inherit; text-decoration: none; }
   margin: 5px 0;
 }
 
+/* NEXAR AI — CREATOR SECTION */
+
+.creator-section {
+  padding: 90px 24px;
+  background: linear-gradient(135deg, #080b10, #101923, #080b10);
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+.creator-container {
+  max-width: 1100px;
+  margin: auto;
+}
+
+.creator-heading {
+  text-align: center;
+  margin-bottom: 45px;
+}
+
+.creator-tag {
+  color: #4ade80;
+  font-size: 11px;
+  letter-spacing: 3px;
+  font-weight: 700;
+}
+
+.creator-heading h2 {
+  color: white;
+  font-size: clamp(32px, 5vw, 52px);
+  margin: 16px 0;
+}
+
+.creator-heading h2 span {
+  color: #4ade80;
+}
+
+.creator-heading p {
+  color: #9ca3af;
+  font-size: 15px;
+}
+
+.creator-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.creator-card {
+  padding: 36px;
+  border: 1px solid #273444;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.035);
+  transition: 0.3s ease;
+}
+
+.creator-card:hover {
+  transform: translateY(-7px);
+  border-color: #4ade80;
+  box-shadow: 0 15px 45px rgba(74,222,128,0.09);
+}
+
+.creator-icon {
+  font-size: 48px;
+  color: #4ade80;
+  margin-bottom: 20px;
+}
+
+.youtube-icon {
+  color: #ff4545;
+}
+
+.creator-card h3 {
+  color: white;
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+
+.creator-card p {
+  color: #a1aab8;
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
+
+.creator-label {
+  display: inline-block;
+  color: #4ade80;
+  background: rgba(74,222,128,0.09);
+  padding: 8px 12px;
+  border-radius: 30px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  font-weight: 700;
+}
+
+.creator-link {
+  display: block;
+  margin-top: 22px;
+  color: #4ade80;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.creator-link:hover {
+  color: white;
+}
+
+@media (max-width: 650px) {
+  .creator-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .creator-card {
+    padding: 26px;
+  }
+}
+
