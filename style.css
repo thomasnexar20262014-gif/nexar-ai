@@ -621,4 +621,183 @@ a { color: inherit; text-decoration: none; }
     padding: 26px;
   }
 }
+/* =================================
+   NEXAR AI — CREATORS SECTION
+================================= */
 
+.creator-section {
+  position: relative;
+  padding: 110px 7%;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(34, 197, 94, 0.10),
+      transparent 65%
+    ),
+    #090b10;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+.creator-container {
+  max-width: 1150px;
+  margin: 0 auto;
+}
+
+.creator-heading {
+  text-align: center;
+  margin-bottom: 55px;
+}
+
+.creator-tag {
+  display: inline-block;
+  color: #75f5a3;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  margin-bottom: 18px;
+}
+
+.creator-heading h2 {
+  color: #ffffff;
+  font-size: clamp(35px, 5vw, 58px);
+  font-weight: 800;
+  letter-spacing: -2px;
+  margin-bottom: 15px;
+}
+
+.creator-heading h2 span {
+  color: #65ed98;
+}
+
+.creator-heading p {
+  color: #969da9;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.creator-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.creator-card {
+  position: relative;
+  padding: 42px 30px;
+  min-height: 280px;
+  text-align: center;
+  background: linear-gradient(
+    145deg,
+    rgba(255,255,255,0.07),
+    rgba(255,255,255,0.02)
+  );
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 24px;
+  transition: 0.3s ease;
+  overflow: hidden;
+}
+
+.creator-card::before {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  top: -100px;
+  right: -70px;
+  background: rgba(34, 197, 94, 0.12);
+  filter: blur(65px);
+  pointer-events: none;
+}
+
+.creator-card:hover {
+  transform: translateY(-8px);
+  border-color: rgba(75, 230, 133, 0.5);
+  box-shadow: 0 18px 50px rgba(0,0,0,0.3);
+}
+
+.creator-icon {
+  width: 65px;
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 22px;
+  border-radius: 20px;
+  color: #71f5a0;
+  background: rgba(34,197,94,0.12);
+  border: 1px solid rgba(34,197,94,0.25);
+  font-size: 38px;
+  font-weight: 800;
+}
+
+.youtube-icon {
+  color: #ff6262;
+  background: rgba(255,60,60,0.10);
+  border-color: rgba(255,80,80,0.25);
+  font-size: 27px;
+}
+
+.creator-card h3 {
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.creator-card p {
+  color: #a4aab5;
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 22px;
+}
+
+.creator-label {
+  display: inline-block;
+  padding: 8px 14px;
+  color: #77f2a0;
+  background: rgba(34,197,94,0.10);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 30px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.creator-link {
+  display: block;
+  width: fit-content;
+  margin: 20px auto 0;
+  color: #75f5a3;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: 0.2s ease;
+}
+
+.creator-link:hover {
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 700px) {
+  .creator-section {
+    padding: 75px 6%;
+  }
+
+  .creator-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .creator-card {
+    padding: 35px 22px;
+  }
+
+  .creator-heading {
+    margin-bottom: 38px;
+  }
+}
