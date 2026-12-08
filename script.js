@@ -1,13 +1,16 @@
 
 /* =========================================
    NEXAR AI — MAIN SCRIPT
+   Improved live responses and formatting
    ========================================= */
 
 const API_URL = "https://nexar-ai-backend.thomasnexar2026-2014.workers.dev/";
 
 const $ = id => document.getElementById(id);
 
+// =========================================
 // ELEMENTS
+// =========================================
 
 const landingPage = $("landing-page");
 const appPage = $("app-page");
@@ -17,20 +20,22 @@ const authName = $("auth-name");
 const authEmail = $("auth-email");
 const authPassword = $("auth-password");
 const authError = $("auth-error");
+
 const chatForm = $("chat-form");
 const chatInput = $("chat-input");
 const chatMessages = $("chat-messages");
 const welcomeScreen = $("welcome-screen");
 const historyList = $("history-list");
 
+// =========================================
 // STATE
+// =========================================
 
 let chats = loadChats();
 let conversationHistory = [];
 let currentChatId = null;
 let authMode = "login";
 let isSending = false;
-
 
 // =========================================
 // CHAT STORAGE
@@ -55,7 +60,6 @@ function saveChats() {
   );
 }
 
-
 // =========================================
 // AUTHENTICATION
 // =========================================
@@ -65,7 +69,9 @@ function openAuth(mode = "login") {
 
   authMode = mode;
 
-  if (authError) authError.textContent = "";
+  if (authError) {
+    authError.textContent = "";
+  }
 
   if ($("auth-title")) {
     $("auth-title").textContent =
@@ -115,7 +121,9 @@ function closeAuth() {
 
   authModal.classList.add("hidden");
 
-  if (authError) authError.textContent = "";
+  if (authError) {
+    authError.textContent = "";
+  }
 }
 
 document.addEventListener("click", event => {
@@ -125,7 +133,9 @@ document.addEventListener("click", event => {
 
   event.preventDefault();
 
-  openAuth(button.getAttribute("data-open-auth") || "login");
+  openAuth(
+    button.getAttribute("data-open-auth") || "login"
+  );
 });
 
 $("close-auth")?.addEventListener("click", closeAuth);
@@ -144,14 +154,18 @@ authForm?.addEventListener("submit", event => {
   const name = authName.value.trim();
 
   if (!email || !password) {
-    authError.textContent =
-      "Please complete all required fields.";
+    if (authError) {
+      authError.textContent =
+        "Please complete all required fields.";
+    }
     return;
   }
 
   if (authMode === "signup" && !name) {
-    authError.textContent =
-      "Please enter your name.";
+    if (authError) {
+      authError.textContent =
+        "Please enter your name.";
+    }
     return;
   }
 
@@ -162,7 +176,7 @@ authForm?.addEventListener("submit", event => {
     email
   };
 
-  // Demo login only. This is not secure account authentication.
+  // Demo login only. This is not secure authentication.
   localStorage.setItem(
     "nexar_demo_user",
     JSON.stringify(user)
@@ -233,15 +247,20 @@ function logout() {
 
 $("logout-button")?.addEventListener("click", logout);
 
-
 // =========================================
 // MESSAGE FORMATTING
 // =========================================
 
-function renderAssistantContent(element, content) {
+function renderAssistantContent(
+  element,
+  content,
+  isStreaming = false
+) {
   if (!element) return;
 
-  const text = String(content || "").trim();
+  const text = isStreaming
+    ? String(content || "")
+    : String(content || "").trim();
 
   if (
     typeof marked !== "undefined" &&
@@ -249,7 +268,7 @@ function renderAssistantContent(element, content) {
   ) {
     const html = marked.parse(text, {
       gfm: true,
-      breaks: true
+      breaks: false
     });
 
     element.innerHTML = DOMPurify.sanitize(html);
@@ -302,6 +321,10 @@ function enhanceCodeBlocks(container) {
   });
 }
 
+// =========================================
+// ADD MESSAGES
+// =========================================
+
 function addMessage(content, sender) {
   const element = document.createElement("div");
 
@@ -319,7 +342,8 @@ function addMessage(content, sender) {
 
   chatMessages.appendChild(element);
 
-  chatMessages.scrollTop = chatMessages.scrollHeight;
+  chatMessages.scrollTop =
+    chatMessages.scrollHeight;
 
   return element;
 }
@@ -335,7 +359,6 @@ function showWelcome() {
     welcomeScreen.classList.remove("hidden");
   }
 }
-
 
 // =========================================
 // CHAT MANAGEMENT
@@ -428,7 +451,6 @@ function saveCurrentChat() {
   renderHistory();
 }
 
-
 // =========================================
 // CLEAR HISTORY
 // =========================================
@@ -476,9 +498,8 @@ $("new-chat")?.addEventListener(
   createNewChat
 );
 
-
 // =========================================
-// STREAMING AI RESPONSE
+// STREAMING EVENT PROCESSOR
 // =========================================
 
 function processStreamEvent(eventText) {
@@ -508,12 +529,16 @@ function processStreamEvent(eventText) {
       }
 
     } catch {
-      // Ignore incomplete or invalid SSE events.
+      // Ignore invalid SSE events.
     }
   }
 
   return { content, finished };
 }
+
+// =========================================
+// SEND MESSAGE — LIVE AI RESPONSE
+// =========================================
 
 async function sendMessage(userText) {
   const text = userText.trim();
@@ -594,6 +619,7 @@ async function sendMessage(userText) {
     let reply = "";
     let finished = false;
 
+    // Remove the thinking message.
     output.textContent = "";
 
     while (!finished) {
@@ -616,8 +642,14 @@ async function sendMessage(userText) {
 
         reply += result.content;
 
+        // RENDER FORMATTED TEXT WHILE IT ARRIVES.
         if (result.content) {
-          output.textContent = reply;
+          renderAssistantContent(
+            output,
+            reply,
+            true
+          );
+
           chatMessages.scrollTop =
             chatMessages.scrollHeight;
         }
@@ -646,8 +678,15 @@ async function sendMessage(userText) {
       );
     }
 
-    // Render the complete response with Markdown.
-    renderAssistantContent(output, reply);
+    // Final Markdown rendering.
+    renderAssistantContent(
+      output,
+      reply,
+      false
+    );
+
+    chatMessages.scrollTop =
+      chatMessages.scrollHeight;
 
     conversationHistory.push(
       { role: "user", text },
@@ -679,7 +718,6 @@ async function sendMessage(userText) {
   }
 }
 
-
 // =========================================
 // CHAT FORM
 // =========================================
@@ -689,7 +727,6 @@ chatForm?.addEventListener("submit", event => {
 
   sendMessage(chatInput.value);
 });
-
 
 // =========================================
 // SUGGESTED PROMPTS
@@ -704,7 +741,6 @@ document.querySelectorAll("[data-prompt]").forEach(button => {
     }
   });
 });
-
 
 // =========================================
 // INITIAL SETUP
