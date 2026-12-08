@@ -1,17 +1,14 @@
 
 /* =========================================
    NEXAR AI — MAIN SCRIPT
-   Improved live responses and formatting
+   Animated thinking indicator + live responses
    ========================================= */
 
 const API_URL = "https://nexar-ai-backend.thomasnexar2026-2014.workers.dev/";
 
 const $ = id => document.getElementById(id);
 
-// =========================================
 // ELEMENTS
-// =========================================
-
 const landingPage = $("landing-page");
 const appPage = $("app-page");
 const authModal = $("auth-modal");
@@ -27,26 +24,19 @@ const chatMessages = $("chat-messages");
 const welcomeScreen = $("welcome-screen");
 const historyList = $("history-list");
 
-// =========================================
 // STATE
-// =========================================
-
 let chats = loadChats();
 let conversationHistory = [];
 let currentChatId = null;
 let authMode = "login";
 let isSending = false;
 
-// =========================================
-// CHAT STORAGE
-// =========================================
-
+// STORAGE
 function loadChats() {
   try {
     const saved = JSON.parse(
       localStorage.getItem("nexar_chats") || "[]"
     );
-
     return Array.isArray(saved) ? saved : [];
   } catch {
     return [];
@@ -54,30 +44,19 @@ function loadChats() {
 }
 
 function saveChats() {
-  localStorage.setItem(
-    "nexar_chats",
-    JSON.stringify(chats)
-  );
+  localStorage.setItem("nexar_chats", JSON.stringify(chats));
 }
 
-// =========================================
 // AUTHENTICATION
-// =========================================
-
 function openAuth(mode = "login") {
   if (!authModal) return;
 
   authMode = mode;
-
-  if (authError) {
-    authError.textContent = "";
-  }
+  if (authError) authError.textContent = "";
 
   if ($("auth-title")) {
     $("auth-title").textContent =
-      mode === "signup"
-        ? "Create your account."
-        : "Welcome back.";
+      mode === "signup" ? "Create your account." : "Welcome back.";
   }
 
   if ($("auth-description")) {
@@ -89,9 +68,7 @@ function openAuth(mode = "login") {
 
   if ($("auth-submit")) {
     $("auth-submit").textContent =
-      mode === "signup"
-        ? "Create account →"
-        : "Continue →";
+      mode === "signup" ? "Create account →" : "Continue →";
   }
 
   if ($("name-label")) {
@@ -102,7 +79,6 @@ function openAuth(mode = "login") {
   if (authName) {
     authName.style.display =
       mode === "signup" ? "block" : "none";
-
     authName.required = mode === "signup";
   }
 
@@ -118,32 +94,22 @@ function openAuth(mode = "login") {
 
 function closeAuth() {
   if (!authModal) return;
-
   authModal.classList.add("hidden");
-
-  if (authError) {
-    authError.textContent = "";
-  }
+  if (authError) authError.textContent = "";
 }
 
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-open-auth]");
-
   if (!button) return;
 
   event.preventDefault();
-
-  openAuth(
-    button.getAttribute("data-open-auth") || "login"
-  );
+  openAuth(button.getAttribute("data-open-auth") || "login");
 });
 
 $("close-auth")?.addEventListener("click", closeAuth);
 
 authModal?.addEventListener("click", event => {
-  if (event.target === authModal) {
-    closeAuth();
-  }
+  if (event.target === authModal) closeAuth();
 });
 
 authForm?.addEventListener("submit", event => {
@@ -154,18 +120,14 @@ authForm?.addEventListener("submit", event => {
   const name = authName.value.trim();
 
   if (!email || !password) {
-    if (authError) {
-      authError.textContent =
-        "Please complete all required fields.";
-    }
+    if (authError) authError.textContent =
+      "Please complete all required fields.";
     return;
   }
 
   if (authMode === "signup" && !name) {
-    if (authError) {
-      authError.textContent =
-        "Please enter your name.";
-    }
+    if (authError) authError.textContent =
+      "Please enter your name.";
     return;
   }
 
@@ -176,19 +138,13 @@ authForm?.addEventListener("submit", event => {
     email
   };
 
-  // Demo login only. This is not secure authentication.
-  localStorage.setItem(
-    "nexar_demo_user",
-    JSON.stringify(user)
-  );
-
+  // Demo login only; not secure authentication.
+  localStorage.setItem("nexar_demo_user", JSON.stringify(user));
   showDashboard(user);
 });
 
 function showDashboard(user) {
-  if (landingPage) {
-    landingPage.style.display = "none";
-  }
+  if (landingPage) landingPage.style.display = "none";
 
   closeAuth();
 
@@ -198,38 +154,26 @@ function showDashboard(user) {
   }
 
   if ($("user-name")) {
-    $("user-name").textContent =
-      user.name || "NEXAR User";
+    $("user-name").textContent = user.name || "NEXAR User";
   }
 
   if ($("user-email")) {
-    $("user-email").textContent =
-      user.email || "Welcome";
+    $("user-email").textContent = user.email || "Welcome";
   }
 
-  const initial = (
-    user.name || "N"
-  ).charAt(0).toUpperCase();
+  const initial = (user.name || "N").charAt(0).toUpperCase();
 
-  if ($("user-avatar")) {
-    $("user-avatar").textContent = initial;
-  }
-
-  if ($("topbar-avatar")) {
-    $("topbar-avatar").textContent = initial;
-  }
+  if ($("user-avatar")) $("user-avatar").textContent = initial;
+  if ($("topbar-avatar")) $("topbar-avatar").textContent = initial;
 
   createNewChat();
   renderHistory();
 }
 
 function logout() {
-  if (!confirm("Are you sure you want to log out?")) {
-    return;
-  }
+  if (!confirm("Are you sure you want to log out?")) return;
 
   localStorage.removeItem("nexar_demo_user");
-
   conversationHistory = [];
   currentChatId = null;
 
@@ -238,24 +182,14 @@ function logout() {
     appPage.style.display = "none";
   }
 
-  if (landingPage) {
-    landingPage.style.display = "";
-  }
-
+  if (landingPage) landingPage.style.display = "";
   closeAuth();
 }
 
 $("logout-button")?.addEventListener("click", logout);
 
-// =========================================
-// MESSAGE FORMATTING
-// =========================================
-
-function renderAssistantContent(
-  element,
-  content,
-  isStreaming = false
-) {
+// MARKDOWN FORMATTING
+function renderAssistantContent(element, content, isStreaming = false) {
   if (!element) return;
 
   const text = isStreaming
@@ -272,7 +206,6 @@ function renderAssistantContent(
     });
 
     element.innerHTML = DOMPurify.sanitize(html);
-
     enhanceCodeBlocks(element);
   } else {
     element.textContent = text;
@@ -283,35 +216,26 @@ function enhanceCodeBlocks(container) {
   if (!container) return;
 
   container.querySelectorAll("pre code").forEach(code => {
-
     if (window.hljs && !code.dataset.highlighted) {
       window.hljs.highlightElement(code);
     }
 
     const pre = code.closest("pre");
-
-    if (!pre || pre.querySelector(".code-copy")) {
-      return;
-    }
+    if (!pre || pre.querySelector(".code-copy")) return;
 
     const button = document.createElement("button");
-
     button.type = "button";
     button.className = "code-copy";
     button.textContent = "Copy";
 
     button.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(
-          code.innerText
-        );
-
+        await navigator.clipboard.writeText(code.innerText);
         button.textContent = "Copied!";
 
         setTimeout(() => {
           button.textContent = "Copy";
         }, 1500);
-
       } catch {
         button.textContent = "Copy failed";
       }
@@ -321,13 +245,9 @@ function enhanceCodeBlocks(container) {
   });
 }
 
-// =========================================
-// ADD MESSAGES
-// =========================================
-
+// MESSAGES
 function addMessage(content, sender) {
   const element = document.createElement("div");
-
   element.className = "message " + sender;
 
   if (sender === "assistant") {
@@ -336,58 +256,66 @@ function addMessage(content, sender) {
     element.textContent = content || "";
   }
 
-  if (welcomeScreen) {
-    welcomeScreen.classList.add("hidden");
-  }
+  if (welcomeScreen) welcomeScreen.classList.add("hidden");
 
   chatMessages.appendChild(element);
-
-  chatMessages.scrollTop =
-    chatMessages.scrollHeight;
+  chatMessages.scrollTop = chatMessages.scrollHeight;
 
   return element;
 }
 
 function showWelcome() {
   if (chatMessages) {
-    chatMessages
-      .querySelectorAll(".message")
+    chatMessages.querySelectorAll(".message")
       .forEach(message => message.remove());
   }
 
-  if (welcomeScreen) {
-    welcomeScreen.classList.remove("hidden");
-  }
+  if (welcomeScreen) welcomeScreen.classList.remove("hidden");
 }
 
-// =========================================
-// CHAT MANAGEMENT
-// =========================================
+// ANIMATED THINKING INDICATOR
+function showThinkingIndicator() {
+  const element = document.createElement("div");
 
+  element.className = "message assistant thinking-message";
+
+  element.innerHTML = `
+    <div class="thinking-indicator">
+      <span class="thinking-sparkle">✦</span>
+      <span class="thinking-label">Thinking</span>
+      <span class="thinking-dots" aria-label="NEXAR AI is thinking">
+        <i></i><i></i><i></i>
+      </span>
+    </div>
+  `;
+
+  if (welcomeScreen) welcomeScreen.classList.add("hidden");
+
+  chatMessages.appendChild(element);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+
+  return element;
+}
+
+// CHAT MANAGEMENT
 function createNewChat() {
   currentChatId = null;
   conversationHistory = [];
-
   showWelcome();
 }
 
 function openChat(id) {
   const chat = chats.find(item => item.id === id);
-
   if (!chat) return;
 
   currentChatId = id;
-
   conversationHistory = Array.isArray(chat.messages)
     ? chat.messages
     : [];
 
-  if (welcomeScreen) {
-    welcomeScreen.classList.add("hidden");
-  }
+  if (welcomeScreen) welcomeScreen.classList.add("hidden");
 
-  chatMessages
-    .querySelectorAll(".message")
+  chatMessages.querySelectorAll(".message")
     .forEach(message => message.remove());
 
   conversationHistory.forEach(item => {
@@ -405,15 +333,11 @@ function renderHistory() {
 
   chats.slice().reverse().forEach(chat => {
     const button = document.createElement("button");
-
     button.className = "history-item";
     button.type = "button";
     button.textContent = chat.title || "New Chat";
 
-    button.addEventListener("click", () => {
-      openChat(chat.id);
-    });
-
+    button.addEventListener("click", () => openChat(chat.id));
     historyList.appendChild(button);
   });
 }
@@ -421,13 +345,9 @@ function renderHistory() {
 function saveCurrentChat() {
   if (!conversationHistory.length) return;
 
-  if (!currentChatId) {
-    currentChatId = Date.now().toString();
-  }
+  if (!currentChatId) currentChatId = Date.now().toString();
 
-  let chat = chats.find(
-    item => item.id === currentChatId
-  );
+  let chat = chats.find(item => item.id === currentChatId);
 
   if (!chat) {
     const first = conversationHistory.find(
@@ -436,9 +356,7 @@ function saveCurrentChat() {
 
     chat = {
       id: currentChatId,
-      title: first
-        ? first.text.slice(0, 35)
-        : "New Chat",
+      title: first ? first.text.slice(0, 35) : "New Chat",
       messages: []
     };
 
@@ -446,35 +364,26 @@ function saveCurrentChat() {
   }
 
   chat.messages = [...conversationHistory];
-
   saveChats();
   renderHistory();
 }
 
-// =========================================
 // CLEAR HISTORY
-// =========================================
-
 function clearChatHistory() {
   if (!confirm(
     "Delete all saved NEXAR AI conversations? This cannot be undone."
-  )) {
-    return;
-  }
+  )) return;
 
   chats = [];
   conversationHistory = [];
   currentChatId = null;
 
   localStorage.removeItem("nexar_chats");
-
   renderHistory();
   showWelcome();
 }
 
-const historyHeading = document.querySelector(
-  ".history-heading"
-);
+const historyHeading = document.querySelector(".history-heading");
 
 if (historyHeading && !$("clear-history")) {
   const clearButton = document.createElement("button");
@@ -488,20 +397,10 @@ if (historyHeading && !$("clear-history")) {
   historyHeading.appendChild(clearButton);
 }
 
-$("clear-history")?.addEventListener(
-  "click",
-  clearChatHistory
-);
+$("clear-history")?.addEventListener("click", clearChatHistory);
+$("new-chat")?.addEventListener("click", createNewChat);
 
-$("new-chat")?.addEventListener(
-  "click",
-  createNewChat
-);
-
-// =========================================
-// STREAMING EVENT PROCESSOR
-// =========================================
-
+// STREAM PROCESSOR
 function processStreamEvent(eventText) {
   const lines = eventText.split(/\r?\n/);
 
@@ -520,43 +419,26 @@ function processStreamEvent(eventText) {
 
     try {
       const chunk = JSON.parse(payload);
+      const text = chunk.choices?.[0]?.delta?.content;
 
-      const text =
-        chunk.choices?.[0]?.delta?.content;
-
-      if (typeof text === "string") {
-        content += text;
-      }
-
+      if (typeof text === "string") content += text;
     } catch {
-      // Ignore invalid SSE events.
+      // Ignore incomplete or invalid SSE events.
     }
   }
 
   return { content, finished };
 }
 
-// =========================================
-// SEND MESSAGE — LIVE AI RESPONSE
-// =========================================
-
+// SEND MESSAGE
 async function sendMessage(userText) {
   const text = userText.trim();
 
-  if (
-    !text ||
-    !chatInput ||
-    !chatMessages ||
-    isSending
-  ) {
-    return;
-  }
+  if (!text || !chatInput || !chatMessages || isSending) return;
 
   isSending = true;
 
-  if (welcomeScreen) {
-    welcomeScreen.classList.add("hidden");
-  }
+  if (welcomeScreen) welcomeScreen.classList.add("hidden");
 
   addMessage(text, "user");
 
@@ -564,22 +446,15 @@ async function sendMessage(userText) {
   chatInput.disabled = true;
 
   const sendButton = $("send-button");
+  if (sendButton) sendButton.disabled = true;
 
-  if (sendButton) {
-    sendButton.disabled = true;
-  }
-
-  const output = addMessage(
-    "NEXAR AI is thinking...",
-    "assistant"
-  );
+  // Show the animated indicator immediately.
+  const thinking = showThinkingIndicator();
 
   const previousHistory = conversationHistory
     .slice(-16)
     .map(item => ({
-      role: item.role === "assistant"
-        ? "model"
-        : "user",
+      role: item.role === "assistant" ? "model" : "user",
       text: item.text
     }));
 
@@ -596,20 +471,15 @@ async function sendMessage(userText) {
     });
 
     if (!response.ok) {
-      const errorData = await response
-        .json()
-        .catch(() => ({}));
+      const errorData = await response.json().catch(() => ({}));
 
       throw new Error(
-        errorData.error ||
-        "Server error: " + response.status
+        errorData.error || "Server error: " + response.status
       );
     }
 
     if (!response.body) {
-      throw new Error(
-        "Streaming is not supported by this response."
-      );
+      throw new Error("Streaming is not supported by this response.");
     }
 
     const reader = response.body.getReader();
@@ -618,40 +488,34 @@ async function sendMessage(userText) {
     let buffer = "";
     let reply = "";
     let finished = false;
-
-    // Remove the thinking message.
-    output.textContent = "";
+    let output = null;
 
     while (!finished) {
       const { value, done } = await reader.read();
 
-      if (done) {
-        buffer += decoder.decode();
-      } else {
-        buffer += decoder.decode(value, {
-          stream: true
-        });
-      }
+      buffer += done
+        ? decoder.decode()
+        : decoder.decode(value, { stream: true });
 
       const events = buffer.split(/\r?\n\r?\n/);
-
       buffer = events.pop() || "";
 
       for (const event of events) {
         const result = processStreamEvent(event);
 
-        reply += result.content;
-
-        // RENDER FORMATTED TEXT WHILE IT ARRIVES.
         if (result.content) {
-          renderAssistantContent(
-            output,
-            reply,
-            true
-          );
+          reply += result.content;
 
-          chatMessages.scrollTop =
-            chatMessages.scrollHeight;
+          // Create the answer only when the first text arrives.
+          if (!output) {
+            output = document.createElement("div");
+            output.className = "message assistant";
+
+            thinking.replaceWith(output);
+          }
+
+          renderAssistantContent(output, reply, true);
+          chatMessages.scrollTop = chatMessages.scrollHeight;
         }
 
         if (result.finished) {
@@ -660,107 +524,88 @@ async function sendMessage(userText) {
         }
       }
 
-      if (done) {
-        break;
+      if (done) break;
+    }
+
+    if (buffer.trim()) {
+      const result = processStreamEvent(buffer);
+      reply += result.content;
+
+      if (result.content && !output) {
+        output = document.createElement("div");
+        output.className = "message assistant";
+        thinking.replaceWith(output);
+      }
+
+      if (output && result.content) {
+        renderAssistantContent(output, reply, true);
       }
     }
 
-    // Process any final event left in the buffer.
-    if (buffer.trim()) {
-      const result = processStreamEvent(buffer);
-
-      reply += result.content;
-    }
-
     if (!reply.trim()) {
-      throw new Error(
-        "The AI returned an empty response."
-      );
+      throw new Error("The AI returned an empty response.");
     }
 
-    // Final Markdown rendering.
-    renderAssistantContent(
-      output,
-      reply,
-      false
-    );
+    if (!output) {
+      output = document.createElement("div");
+      output.className = "message assistant";
+      thinking.replaceWith(output);
+    }
 
-    chatMessages.scrollTop =
-      chatMessages.scrollHeight;
+    renderAssistantContent(output, reply, false);
+
+    chatMessages.scrollTop = chatMessages.scrollHeight;
 
     conversationHistory.push(
       { role: "user", text },
       { role: "assistant", text: reply }
     );
 
-    conversationHistory =
-      conversationHistory.slice(-20);
-
+    conversationHistory = conversationHistory.slice(-20);
     saveCurrentChat();
 
   } catch (error) {
     console.error("NEXAR AI error:", error);
 
-    output.textContent =
-      "Sorry! I couldn't connect to NEXAR AI. " +
-      error.message;
+    thinking.classList.remove("thinking-message");
+    thinking.textContent =
+      "Sorry! I couldn't connect to NEXAR AI. " + error.message;
 
   } finally {
     isSending = false;
 
     chatInput.disabled = false;
-
-    if (sendButton) {
-      sendButton.disabled = false;
-    }
+    if (sendButton) sendButton.disabled = false;
 
     chatInput.focus();
   }
 }
 
-// =========================================
 // CHAT FORM
-// =========================================
-
 chatForm?.addEventListener("submit", event => {
   event.preventDefault();
-
   sendMessage(chatInput.value);
 });
 
-// =========================================
 // SUGGESTED PROMPTS
-// =========================================
-
 document.querySelectorAll("[data-prompt]").forEach(button => {
   button.addEventListener("click", () => {
     const prompt = button.dataset.prompt;
-
-    if (prompt) {
-      sendMessage(prompt);
-    }
+    if (prompt) sendMessage(prompt);
   });
 });
 
-// =========================================
 // INITIAL SETUP
-// =========================================
-
 renderHistory();
 
-if (chatMessages) {
-  showWelcome();
-}
+if (chatMessages) showWelcome();
 
 try {
   const savedUser = JSON.parse(
     localStorage.getItem("nexar_demo_user") || "null"
   );
 
-  if (savedUser) {
-    showDashboard(savedUser);
-  }
-
+  if (savedUser) showDashboard(savedUser);
 } catch {
   localStorage.removeItem("nexar_demo_user");
 }
