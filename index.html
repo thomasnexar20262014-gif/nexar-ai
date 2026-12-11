@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,9 +8,12 @@
   <title>NEXAR AI — Intelligence without limits</title>
 
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style-additions.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.9.0/mammoth.browser.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 </head>
@@ -301,7 +304,7 @@
 
       <div class="history-heading">
         <span>RECENT CONVERSATIONS</span>
-        <span>•••</span>
+        <button type="button" id="clear-history" class="history-clear-button" title="Delete all saved conversations">Clear</button>
       </div>
 
       <div class="history-list" id="history-list"></div>
@@ -412,6 +415,7 @@
       <section class="composer-section">
         <div class="composer-hint">
           <span class="hint-dot"></span> Your ideas, one conversation away
+          <span id="attachment-status" class="attachment-status" aria-live="polite"></span>
         </div>
 
         <form class="chat-composer" id="chat-form">
@@ -419,8 +423,17 @@
 
           <div class="composer-toolbar">
             <div class="composer-tools">
-              <button type="button" class="composer-tool" title="Coming soon">＋ <span>Attach</span></button>
-              <button type="button" class="composer-tool" title="Coming soon">✧ <span>Tools</span></button>
+              <input id="file-input" type="file" hidden multiple accept=".txt,.md,.csv,.json,.pdf,.docx,.html,.xml,.log">
+              <button type="button" class="composer-tool" id="attach-button" title="Attach text, PDF, DOCX, CSV or other supported files">＋ <span>Attach</span></button>
+              <div class="tools-wrap">
+                <button type="button" class="composer-tool" id="tools-button" aria-expanded="false" aria-controls="tools-menu">✧ <span>Tools</span></button>
+                <div class="tools-menu hidden" id="tools-menu">
+                  <button type="button" class="tools-menu-item" id="web-search-toggle" aria-pressed="false">⌕ <span>Web search</span><small id="web-search-state">Off</small></button>
+                  <button type="button" class="tools-menu-item" data-tool-prompt="Help me write something clear, engaging and well structured.">✍ <span>Writing assistant</span></button>
+                  <button type="button" class="tools-menu-item" data-tool-prompt="Help me write, understand or debug code. Explain the steps clearly.">⌘ <span>Code assistant</span></button>
+                  <button type="button" class="tools-menu-item" data-tool-prompt="Research this topic carefully, explain the key points and include useful sources.">⌕ <span>Research assistant</span></button>
+                </div>
+              </div>
             </div>
 
             <div class="composer-send-area">
