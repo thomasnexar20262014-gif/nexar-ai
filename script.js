@@ -1,7 +1,7 @@
 
 /* =========================================
    NEXAR AI — MAIN SCRIPT
-   Animated thinking indicator + live responses
+   Chat, streaming, file uploads and tools
    ========================================= */
 
 const API_URL = "https://nexar-ai-backend.thomasnexar2026-2014.workers.dev/";
@@ -30,13 +30,13 @@ let conversationHistory = [];
 let currentChatId = null;
 let authMode = "login";
 let isSending = false;
+let selectedFiles = [];
+let webSearchEnabled = false;
 
 // STORAGE
 function loadChats() {
   try {
-    const saved = JSON.parse(
-      localStorage.getItem("nexar_chats") || "[]"
-    );
+    const saved = JSON.parse(localStorage.getItem("nexar_chats") || "[]");
     return Array.isArray(saved) ? saved : [];
   } catch {
     return [];
@@ -47,54 +47,38 @@ function saveChats() {
   localStorage.setItem("nexar_chats", JSON.stringify(chats));
 }
 
-// AUTHENTICATION
+// AUTHENTICATION — DEMO ONLY
 function openAuth(mode = "login") {
   if (!authModal) return;
 
   authMode = mode;
   if (authError) authError.textContent = "";
 
-  if ($("auth-title")) {
-    $("auth-title").textContent =
-      mode === "signup" ? "Create your account." : "Welcome back.";
-  }
+  $("auth-title").textContent =
+    mode === "signup" ? "Create your account." : "Welcome back.";
 
-  if ($("auth-description")) {
-    $("auth-description").textContent =
-      mode === "signup"
-        ? "Start your journey with NEXAR AI."
-        : "Enter your details to continue.";
-  }
+  $("auth-description").textContent =
+    mode === "signup"
+      ? "Start your journey with NEXAR AI."
+      : "Enter your details to continue.";
 
-  if ($("auth-submit")) {
-    $("auth-submit").textContent =
-      mode === "signup" ? "Create account →" : "Continue →";
-  }
+  $("auth-submit").textContent =
+    mode === "signup" ? "Create account →" : "Continue →";
 
-  if ($("name-label")) {
-    $("name-label").style.display =
-      mode === "signup" ? "block" : "none";
-  }
+  $("name-label").style.display = mode === "signup" ? "block" : "none";
+  authName.style.display = mode === "signup" ? "block" : "none";
+  authName.required = mode === "signup";
 
-  if (authName) {
-    authName.style.display =
-      mode === "signup" ? "block" : "none";
-    authName.required = mode === "signup";
-  }
-
-  if ($("auth-switch")) {
-    $("auth-switch").innerHTML =
-      mode === "signup"
-        ? 'Already have an account? <button type="button" data-open-auth="login">Log in</button>'
-        : 'New here? <button type="button" data-open-auth="signup">Create an account</button>';
-  }
+  $("auth-switch").innerHTML =
+    mode === "signup"
+      ? 'Already have an account? <button type="button" data-open-auth="login">Log in</button>'
+      : 'New here? <button type="button" data-open-auth="signup">Create an account</button>';
 
   authModal.classList.remove("hidden");
 }
 
 function closeAuth() {
-  if (!authModal) return;
-  authModal.classList.add("hidden");
+  authModal?.classList.add("hidden");
   if (authError) authError.textContent = "";
 }
 
@@ -103,7 +87,7 @@ document.addEventListener("click", event => {
   if (!button) return;
 
   event.preventDefault();
-  openAuth(button.getAttribute("data-open-auth") || "login");
+  openAuth(button.dataset.openAuth || "login");
 });
 
 $("close-auth")?.addEventListener("click", closeAuth);
@@ -120,25 +104,21 @@ authForm?.addEventListener("submit", event => {
   const name = authName.value.trim();
 
   if (!email || !password) {
-    if (authError) authError.textContent =
-      "Please complete all required fields.";
+    authError.textContent = "Please complete all required fields.";
     return;
   }
 
   if (authMode === "signup" && !name) {
-    if (authError) authError.textContent =
-      "Please enter your name.";
+    authError.textContent = "Please enter your name.";
     return;
   }
 
   const user = {
-    name: authMode === "signup"
-      ? name
-      : (name || email.split("@")[0]),
+    name: authMode === "signup" ? name : (name || email.split("@")[0]),
     email
   };
 
-  // Demo login only; not secure authentication.
+  // Demo login only. This is not secure account authentication.
   localStorage.setItem("nexar_demo_user", JSON.stringify(user));
   showDashboard(user);
 });
@@ -153,18 +133,13 @@ function showDashboard(user) {
     appPage.classList.remove("hidden");
   }
 
-  if ($("user-name")) {
-    $("user-name").textContent = user.name || "NEXAR User";
-  }
-
-  if ($("user-email")) {
-    $("user-email").textContent = user.email || "Welcome";
-  }
+  $("user-name").textContent = user.name || "NEXAR User";
+  $("user-email").textContent = user.email || "Welcome";
 
   const initial = (user.name || "N").charAt(0).toUpperCase();
 
-  if ($("user-avatar")) $("user-avatar").textContent = initial;
-  if ($("topbar-avatar")) $("topbar-avatar").textContent = initial;
+  $("user-avatar").textContent = initial;
+  $("topbar-avatar").textContent = initial;
 
   createNewChat();
   renderHistory();
@@ -177,12 +152,10 @@ function logout() {
   conversationHistory = [];
   currentChatId = null;
 
-  if (appPage) {
-    appPage.classList.add("hidden");
-    appPage.style.display = "none";
-  }
+  appPage.classList.add("hidden");
+  appPage.style.display = "none";
+  landingPage.style.display = "";
 
-  if (landingPage) landingPage.style.display = "";
   closeAuth();
 }
 
@@ -192,9 +165,7 @@ $("logout-button")?.addEventListener("click", logout);
 function renderAssistantContent(element, content, isStreaming = false) {
   if (!element) return;
 
-  const text = isStreaming
-    ? String(content || "")
-    : String(content || "").trim();
+  const text = String(content || "");
 
   if (
     typeof marked !== "undefined" &&
@@ -232,10 +203,7 @@ function enhanceCodeBlocks(container) {
       try {
         await navigator.clipboard.writeText(code.innerText);
         button.textContent = "Copied!";
-
-        setTimeout(() => {
-          button.textContent = "Copy";
-        }, 1500);
+        setTimeout(() => button.textContent = "Copy", 1500);
       } catch {
         button.textContent = "Copy failed";
       }
@@ -256,8 +224,7 @@ function addMessage(content, sender) {
     element.textContent = content || "";
   }
 
-  if (welcomeScreen) welcomeScreen.classList.add("hidden");
-
+  welcomeScreen?.classList.add("hidden");
   chatMessages.appendChild(element);
   chatMessages.scrollTop = chatMessages.scrollHeight;
 
@@ -265,18 +232,13 @@ function addMessage(content, sender) {
 }
 
 function showWelcome() {
-  if (chatMessages) {
-    chatMessages.querySelectorAll(".message")
-      .forEach(message => message.remove());
-  }
-
-  if (welcomeScreen) welcomeScreen.classList.remove("hidden");
+  chatMessages?.querySelectorAll(".message").forEach(message => message.remove());
+  welcomeScreen?.classList.remove("hidden");
 }
 
-// ANIMATED THINKING INDICATOR
+// THINKING INDICATOR
 function showThinkingIndicator() {
   const element = document.createElement("div");
-
   element.className = "message assistant thinking-message";
 
   element.innerHTML = `
@@ -289,8 +251,7 @@ function showThinkingIndicator() {
     </div>
   `;
 
-  if (welcomeScreen) welcomeScreen.classList.add("hidden");
-
+  welcomeScreen?.classList.add("hidden");
   chatMessages.appendChild(element);
   chatMessages.scrollTop = chatMessages.scrollHeight;
 
@@ -309,20 +270,14 @@ function openChat(id) {
   if (!chat) return;
 
   currentChatId = id;
-  conversationHistory = Array.isArray(chat.messages)
-    ? chat.messages
-    : [];
+  conversationHistory = Array.isArray(chat.messages) ? chat.messages : [];
 
-  if (welcomeScreen) welcomeScreen.classList.add("hidden");
+  welcomeScreen?.classList.add("hidden");
 
-  chatMessages.querySelectorAll(".message")
-    .forEach(message => message.remove());
+  chatMessages.querySelectorAll(".message").forEach(message => message.remove());
 
   conversationHistory.forEach(item => {
-    addMessage(
-      item.text,
-      item.role === "user" ? "user" : "assistant"
-    );
+    addMessage(item.text, item.role === "user" ? "user" : "assistant");
   });
 }
 
@@ -350,9 +305,7 @@ function saveCurrentChat() {
   let chat = chats.find(item => item.id === currentChatId);
 
   if (!chat) {
-    const first = conversationHistory.find(
-      item => item.role === "user"
-    );
+    const first = conversationHistory.find(item => item.role === "user");
 
     chat = {
       id: currentChatId,
@@ -370,9 +323,9 @@ function saveCurrentChat() {
 
 // CLEAR HISTORY
 function clearChatHistory() {
-  if (!confirm(
-    "Delete all saved NEXAR AI conversations? This cannot be undone."
-  )) return;
+  if (!confirm("Delete all saved NEXAR AI conversations? This cannot be undone.")) {
+    return;
+  }
 
   chats = [];
   conversationHistory = [];
@@ -383,27 +336,12 @@ function clearChatHistory() {
   showWelcome();
 }
 
-const historyHeading = document.querySelector(".history-heading");
-
-if (historyHeading && !$("clear-history")) {
-  const clearButton = document.createElement("button");
-
-  clearButton.id = "clear-history";
-  clearButton.type = "button";
-  clearButton.textContent = "Clear";
-  clearButton.className = "history-clear-button";
-  clearButton.title = "Clear all conversations";
-
-  historyHeading.appendChild(clearButton);
-}
-
 $("clear-history")?.addEventListener("click", clearChatHistory);
 $("new-chat")?.addEventListener("click", createNewChat);
 
 // STREAM PROCESSOR
 function processStreamEvent(eventText) {
   const lines = eventText.split(/\r?\n/);
-
   let content = "";
   let finished = false;
 
@@ -423,7 +361,7 @@ function processStreamEvent(eventText) {
 
       if (typeof text === "string") content += text;
     } catch {
-      // Ignore incomplete or invalid SSE events.
+      // Ignore incomplete SSE events.
     }
   }
 
@@ -432,15 +370,23 @@ function processStreamEvent(eventText) {
 
 // SEND MESSAGE
 async function sendMessage(userText) {
-  const text = userText.trim();
+  const typedText = (userText || "").trim();
+  const fileNames = selectedFiles.map(file => file.name);
+
+  const text = typedText ||
+    (fileNames.length ? "Please read and analyze the attached file(s)." : "");
 
   if (!text || !chatInput || !chatMessages || isSending) return;
 
+  const requestFiles = selectedFiles.slice();
+  const visibleText = fileNames.length
+    ? text + "\n\n📎 " + fileNames.join(", ")
+    : text;
+
   isSending = true;
 
-  if (welcomeScreen) welcomeScreen.classList.add("hidden");
-
-  addMessage(text, "user");
+  welcomeScreen?.classList.add("hidden");
+  addMessage(visibleText, "user");
 
   chatInput.value = "";
   chatInput.disabled = true;
@@ -448,34 +394,32 @@ async function sendMessage(userText) {
   const sendButton = $("send-button");
   if (sendButton) sendButton.disabled = true;
 
-  // Show the animated indicator immediately.
   const thinking = showThinkingIndicator();
 
-  const previousHistory = conversationHistory
-    .slice(-16)
-    .map(item => ({
-      role: item.role === "assistant" ? "model" : "user",
-      text: item.text
-    }));
+  const previousHistory = conversationHistory.slice(-16).map(item => ({
+    role: item.role === "assistant" ? "assistant" : "user",
+    text: item.text
+  }));
 
   try {
     const response = await fetch(API_URL, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         message: text,
-        history: previousHistory
+        history: previousHistory,
+        files: requestFiles.map(file => ({
+          name: file.name,
+          type: file.type,
+          text: file.text
+        })),
+        webSearch: webSearchEnabled
       })
     });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-
-      throw new Error(
-        errorData.error || "Server error: " + response.status
-      );
+      throw new Error(errorData.error || "Server error: " + response.status);
     }
 
     if (!response.body) {
@@ -506,11 +450,9 @@ async function sendMessage(userText) {
         if (result.content) {
           reply += result.content;
 
-          // Create the answer only when the first text arrives.
           if (!output) {
             output = document.createElement("div");
             output.className = "message assistant";
-
             thinking.replaceWith(output);
           }
 
@@ -553,7 +495,6 @@ async function sendMessage(userText) {
     }
 
     renderAssistantContent(output, reply, false);
-
     chatMessages.scrollTop = chatMessages.scrollHeight;
 
     conversationHistory.push(
@@ -562,21 +503,22 @@ async function sendMessage(userText) {
     );
 
     conversationHistory = conversationHistory.slice(-20);
+
+    selectedFiles = [];
+    updateAttachmentStatus();
     saveCurrentChat();
 
   } catch (error) {
     console.error("NEXAR AI error:", error);
 
     thinking.classList.remove("thinking-message");
-    thinking.textContent =
-      "Sorry! I couldn't connect to NEXAR AI. " + error.message;
+    thinking.textContent = "Sorry! I couldn't connect to NEXAR AI. " + error.message;
 
   } finally {
     isSending = false;
-
     chatInput.disabled = false;
-    if (sendButton) sendButton.disabled = false;
 
+    if (sendButton) sendButton.disabled = false;
     chatInput.focus();
   }
 }
@@ -591,8 +533,181 @@ chatForm?.addEventListener("submit", event => {
 document.querySelectorAll("[data-prompt]").forEach(button => {
   button.addEventListener("click", () => {
     const prompt = button.dataset.prompt;
-    if (prompt) sendMessage(prompt);
+    if (prompt) {
+      chatInput.value = prompt;
+      sendMessage(prompt);
+    }
   });
+});
+
+// FILE ATTACHMENTS
+const fileInput = $("file-input");
+const attachButton = $("attach-button");
+const attachmentStatus = $("attachment-status");
+
+const toolsButton = $("tools-button");
+const toolsMenu = $("tools-menu");
+const webSearchToggle = $("web-search-toggle");
+const webSearchState = $("web-search-state");
+
+function updateAttachmentStatus() {
+  if (!attachmentStatus) return;
+
+  attachmentStatus.textContent = selectedFiles.length
+    ? "📎 " + selectedFiles.length + " file(s) ready"
+    : "";
+}
+
+async function extractPdfText(file) {
+  if (!window.pdfjsLib) {
+    throw new Error("PDF reader could not load. Refresh the page and try again.");
+  }
+
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+  const data = new Uint8Array(await file.arrayBuffer());
+  const pdf = await window.pdfjsLib.getDocument({ data }).promise;
+  const pages = [];
+
+  for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+    const page = await pdf.getPage(pageNo);
+    const content = await page.getTextContent();
+    pages.push(content.items.map(item => item.str).join(" "));
+  }
+
+  return pages.join("\n\n");
+}
+
+async function extractDocxText(file) {
+  if (!window.mammoth) {
+    throw new Error("DOCX reader could not load. Refresh the page and try again.");
+  }
+
+  const result = await window.mammoth.extractRawText({
+    arrayBuffer: await file.arrayBuffer()
+  });
+
+  return result.value || "";
+}
+
+async function readAttachedFile(file) {
+  const maxFileBytes = 5 * 1024 * 1024;
+
+  if (file.size > maxFileBytes) {
+    throw new Error(file.name + " is larger than 5 MB. Choose a smaller file.");
+  }
+
+  const extension = file.name.split(".").pop().toLowerCase();
+  let text;
+
+  if (extension === "pdf") {
+    text = await extractPdfText(file);
+  } else if (extension === "docx") {
+    text = await extractDocxText(file);
+  } else if (["txt", "md", "csv", "json", "html", "xml", "log"].includes(extension)) {
+    text = await file.text();
+  } else {
+    throw new Error("Unsupported file type: " + file.name);
+  }
+
+  if (!String(text).trim()) {
+    throw new Error(
+      "No readable text was found in " + file.name +
+      ". Scanned PDFs and image-only files are not supported yet."
+    );
+  }
+
+  return {
+    name: file.name,
+    type: file.type || extension,
+    text: String(text).slice(0, 30000)
+  };
+}
+
+attachButton?.addEventListener("click", () => fileInput?.click());
+
+fileInput?.addEventListener("change", async () => {
+  const incoming = Array.from(fileInput.files || []);
+  if (!incoming.length) return;
+
+  if (selectedFiles.length + incoming.length > 5) {
+    alert("You can attach up to 5 files per message.");
+    fileInput.value = "";
+    return;
+  }
+
+  if (attachmentStatus) attachmentStatus.textContent = "Reading files…";
+
+  try {
+    for (const file of incoming) {
+      const extracted = await readAttachedFile(file);
+      selectedFiles.push(extracted);
+    }
+
+    updateAttachmentStatus();
+  } catch (error) {
+    alert(error.message || "Could not read that file.");
+    updateAttachmentStatus();
+  } finally {
+    fileInput.value = "";
+  }
+});
+
+// TOOLS MENU
+toolsButton?.addEventListener("click", () => {
+  if (!toolsMenu) return;
+
+  const opening = toolsMenu.classList.contains("hidden");
+  toolsMenu.classList.toggle("hidden", !opening);
+  toolsButton.setAttribute("aria-expanded", String(opening));
+});
+
+document.addEventListener("click", event => {
+  if (
+    toolsMenu &&
+    toolsButton &&
+    !toolsMenu.contains(event.target) &&
+    !toolsButton.contains(event.target)
+  ) {
+    toolsMenu.classList.add("hidden");
+    toolsButton.setAttribute("aria-expanded", "false");
+  }
+});
+
+// WEB SEARCH SWITCH
+webSearchToggle?.addEventListener("click", () => {
+  webSearchEnabled = !webSearchEnabled;
+
+  webSearchToggle.setAttribute("aria-pressed", String(webSearchEnabled));
+  webSearchToggle.classList.toggle("selected", webSearchEnabled);
+
+  if (webSearchState) {
+    webSearchState.textContent = webSearchEnabled ? "On" : "Off";
+  }
+});
+
+// WRITING / CODING / RESEARCH SHORTCUTS
+document.querySelectorAll("[data-tool-prompt]").forEach(button => {
+  button.addEventListener("click", () => {
+    const prompt = button.dataset.toolPrompt;
+
+    if (prompt && chatInput) {
+      chatInput.value = prompt;
+      chatInput.focus();
+    }
+
+    toolsMenu?.classList.add("hidden");
+    toolsButton?.setAttribute("aria-expanded", "false");
+  });
+});
+
+// ENTER TO SEND, SHIFT + ENTER FOR NEW LINE
+chatInput?.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    chatForm?.requestSubmit();
+  }
 });
 
 // INITIAL SETUP
