@@ -1,480 +1,422 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090b10">
-  <title>NEXAR AI — Intelligence without limits</title>
+  <meta name="description" content="NEXAR AI — Your intelligent workspace. Meet NEXAR BOT.">
+  <title>NEXAR AI — Intelligence Without Limits</title>
 
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="style-additions.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css">
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.9.0/mammoth.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 </head>
 
 <body>
 
-  <!-- PUBLIC HOMEPAGE -->
-  <div id="landing-page">
+  <!-- NAVIGATION -->
+  <nav class="navbar">
+    <a href="#" class="brand" id="homeLink">
+      <span class="brand-symbol">∞</span>
+      <span>NEXAR<span class="brand-light"> AI</span></span>
+    </a>
 
-    <header class="navbar">
-      <a class="logo" href="#">NEXAR<span class="infinity">∞</span></a>
+    <div class="nav-actions">
+      <button class="btn btn-quiet" data-open-auth="login">Log in</button>
+      <button class="btn btn-primary" data-open-auth="signup">Get started ↗</button>
+    </div>
+  </nav>
 
-      <nav>
-        <a href="#features">Features</a>
-        <a href="#possibilities">Possibilities</a>
-        <a href="#creators">Creators</a>
-      </nav>
+  <!-- LANDING PAGE -->
+  <main id="landingPage">
 
-      <div class="nav-actions">
-        <button class="btn btn-quiet" data-open-auth="login">Log in</button>
-        <button class="btn btn-primary" data-open-auth="signup">
-          Get started <span>↗</span>
-        </button>
-      </div>
-    </header>
+    <section class="hero">
+      <div class="hero-glow"></div>
 
-    <main>
-
-      <!-- HERO -->
-      <section class="hero">
-        <div class="hero-orb orb-one"></div>
-        <div class="hero-orb orb-two"></div>
-
-        <div class="hero-content">
-          <div class="announcement">
-            <span class="live-dot"></span>
-            MEET YOUR NEW AI WORKSPACE
-            <span class="announcement-arrow">↗</span>
-          </div>
-
-          <h1>Ideas become<br><span class="gradient-text">infinite.</span></h1>
-
-          <p class="hero-description">
-            Think bigger. Create faster. Discover more.
-            Meet an AI workspace designed to move with your imagination.
-          </p>
-
-          <div class="hero-buttons">
-            <button class="btn btn-primary btn-xl" data-open-auth="signup">
-              Start creating <span>→</span>
-            </button>
-
-            <a class="btn btn-glass btn-xl" href="#features">
-              Explore NEXAR
-            </a>
-          </div>
-
-          <div class="hero-footnote">
-            <span>✦</span> One workspace. Endless possibilities.
-          </div>
+      <div class="hero-content">
+        <div class="eyebrow">
+          <span class="status-dot"></span>
+          THE NEXT GENERATION OF AI
         </div>
 
-        <div class="hero-preview">
-          <div class="preview-window">
-            <div class="preview-top">
-              <div class="window-dots"><i></i><i></i><i></i></div>
-              <span>NEXAR AI WORKSPACE</span>
-              <span class="preview-status">● ONLINE</span>
-            </div>
+        <h1>
+          Intelligence<br>
+          <span class="gradient-text">without limits.</span>
+        </h1>
 
-            <div class="preview-body">
-              <div class="preview-greeting">Good ideas start with a question.</div>
+        <p class="hero-description">
+          Think bigger. Create faster. Explore further.
+          Your AI workspace starts here.
+        </p>
 
-              <div class="preview-question">
-                How can I turn my idea into something real?
-              </div>
-
-              <div class="preview-answer">
-                <span class="mini-logo">∞</span>
-                <div>
-                  <strong>Let's build something amazing.</strong>
-                  <p>
-                    We can break your idea into steps, explore possibilities
-                    and start creating.
-                  </p>
-                </div>
-              </div>
-
-              <div class="preview-input">
-                Ask NEXAR anything... <span>↑</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="floating-chip chip-left">✦ Creative thinking</div>
-          <div class="floating-chip chip-right">⌘ Code assistant</div>
-        </div>
-      </section>
-
-      <!-- FEATURES -->
-      <section class="feature-section section" id="features">
-        <div class="section-intro">
-          <span class="eyebrow">ONE AI. MANY POSSIBILITIES.</span>
-          <h2>More than a chatbot.</h2>
-          <p>A flexible AI workspace for the way you think, work and create.</p>
-        </div>
-
-        <div class="feature-grid">
-
-          <article class="feature-card feature-green">
-            <div class="feature-symbol">✳</div>
-            <span class="card-index">01 / CREATE</span>
-            <h3>Bring ideas to life.</h3>
-            <p>Brainstorm concepts, write stories, create scripts and shape your next big idea.</p>
-            <span class="card-arrow">↗</span>
-          </article>
-
-          <article class="feature-card feature-purple">
-            <div class="feature-symbol">⌘</div>
-            <span class="card-index">02 / BUILD</span>
-            <h3>Make code make sense.</h3>
-            <p>Explore programming, understand errors and work through your coding projects.</p>
-            <span class="card-arrow">↗</span>
-          </article>
-
-          <article class="feature-card feature-blue">
-            <div class="feature-symbol">◈</div>
-            <span class="card-index">03 / DISCOVER</span>
-            <h3>Stay curious.</h3>
-            <p>Ask questions, understand complex topics and explore new areas of knowledge.</p>
-            <span class="card-arrow">↗</span>
-          </article>
-
-          <article class="feature-card feature-orange">
-            <div class="feature-symbol">⌁</div>
-            <span class="card-index">04 / PLAN</span>
-            <h3>Turn plans into action.</h3>
-            <p>Organize thoughts, plan projects and find clearer ways forward.</p>
-            <span class="card-arrow">↗</span>
-          </article>
-
-        </div>
-      </section>
-
-      <!-- POSSIBILITIES -->
-      <section class="possibilities section" id="possibilities">
-        <div>
-          <span class="eyebrow">YOUR NEXT CHAPTER</span>
-          <h2>Make room for<br><span class="gradient-text">what's possible.</span></h2>
-          <p>Bring your questions, imagination and ambitions into one place.</p>
-
-          <button class="btn btn-primary btn-xl" data-open-auth="signup">
-            Enter NEXAR AI →
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-large" data-open-auth="signup">
+            Start exploring <span>↗</span>
+          </button>
+          <button class="btn btn-outline btn-large" id="exploreButton">
+            Explore features
           </button>
         </div>
 
-        <div class="possibility-art">
-          <div class="art-ring ring-a"></div>
-          <div class="art-ring ring-b"></div>
-          <div class="art-core">∞</div>
-          <div class="art-caption">NEXAR / INFINITY</div>
+        <div class="hero-note">
+          <span>✦</span> One workspace. Endless possibilities.
         </div>
-      </section>
+      </div>
 
-      <!-- CREATORS SECTION -->
-      <section class="creator-section" id="creators">
-        <div class="creator-container">
-
-          <div class="creator-heading">
-            <span class="creator-tag">THE CREATIVE SIDE OF NEXAR</span>
-            <h2>Meet the <span>Creators.</span></h2>
-            <p>Technology meets creativity. Welcome to our world.</p>
-          </div>
-
-          <div class="creator-grid">
-
-            <!-- NEXAR STUDIOS -->
-            <div class="creator-card">
-              <div class="creator-icon">∞</div>
-              <h3>NEXAR STUDIOS</h3>
-              <p>The creative studio behind the NEXAR vision.</p>
-              <span class="creator-label">CREATIVE STUDIO</span>
-            </div>
-
-            <!-- JISS_TZ -->
-            <div class="creator-card">
-              <div class="creator-icon youtube-icon">▶</div>
-              <h3>JISS_TZ</h3>
-              <p>Gaming, creativity and entertainment.</p>
-              <span class="creator-label">598 SUBSCRIBERS</span>
-
-              <a
-                href="https://www.youtube.com/@JISSTZ"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="creator-link"
-              >
-                Visit YouTube Channel ↗
-              </a>
-            </div>
-
-          </div>
+      <div class="hero-visual">
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="hero-core">
+          <span>∞</span>
         </div>
-      </section>
+        <div class="floating-tag tag-one">AI CHAT</div>
+        <div class="floating-tag tag-two">NEXAR BOT</div>
+        <div class="floating-tag tag-three">CREATIVE AI</div>
+      </div>
+    </section>
 
-    </main>
+    <!-- FEATURES -->
+    <section class="features-section" id="features">
+      <div class="section-heading">
+        <div class="eyebrow">YOUR AI TOOLKIT</div>
+        <h2>More than just a chatbot.</h2>
+        <p>A smarter workspace built for ideas, creativity and productivity.</p>
+      </div>
 
-    <!-- FOOTER -->
-    <footer class="site-footer">
-      <a class="logo" href="#">NEXAR<span class="infinity">∞</span></a>
-      <span>Intelligence without limits.</span>
-      <span>© 2026 NEXAR AI</span>
-    </footer>
+      <div class="feature-grid">
 
-  </div>
+        <article class="feature-card">
+          <div class="feature-icon">✳</div>
+          <h3>AI Assistant</h3>
+          <p>Ask questions, learn new things, brainstorm and solve problems.</p>
+        </article>
 
-  <!-- LOGIN / SIGNUP DEMO -->
-  <div class="modal-overlay hidden" id="auth-modal">
-    <div class="auth-card">
-      <button class="modal-close" id="close-auth" aria-label="Close">×</button>
+        <article class="feature-card feature-highlight">
+          <div class="feature-icon">⚡</div>
+          <h3>NEXAR BOT</h3>
+          <p>A bold, witty AI personality with direct answers and a little attitude.</p>
+          <span class="feature-label">NEW EXPERIENCE</span>
+        </article>
 
-      <a class="logo auth-logo" href="#">NEXAR<span class="infinity">∞</span></a>
+        <article class="feature-card">
+          <div class="feature-icon">⌘</div>
+          <h3>Code Assistant</h3>
+          <p>Understand code, build projects and debug your ideas.</p>
+        </article>
 
-      <div class="eyebrow">YOUR AI JOURNEY STARTS HERE</div>
-      <h2 id="auth-title">Welcome back.</h2>
-      <p id="auth-description">Enter your details to continue.</p>
+        <article class="feature-card">
+          <div class="feature-icon">✧</div>
+          <h3>Creative Studio</h3>
+          <p>Explore concepts, stories, scripts and creative possibilities.</p>
+        </article>
 
-      <form id="auth-form">
-        <label for="auth-name" id="name-label">Your name</label>
-        <input id="auth-name" type="text" placeholder="Your name" autocomplete="name">
+        <article class="feature-card">
+          <div class="feature-icon">⌕</div>
+          <h3>Explore & Learn</h3>
+          <p>Research topics and discover useful information.</p>
+        </article>
 
-        <label for="auth-email">Email address</label>
-        <input id="auth-email" type="email" placeholder="you@example.com" required autocomplete="email">
+        <article class="feature-card">
+          <div class="feature-icon">▤</div>
+          <h3>File Assistant</h3>
+          <p>Work with supported documents and use their contents in your chats.</p>
+        </article>
 
-        <label for="auth-password">Password</label>
-        <input id="auth-password" type="password" placeholder="Enter password" required autocomplete="current-password">
+      </div>
+    </section>
 
-        <p class="auth-error" id="auth-error"></p>
-
-        <button class="btn btn-primary auth-submit" id="auth-submit" type="submit">
-          Continue →
+    <!-- NEXAR BOT INTRO -->
+    <section class="bot-intro">
+      <div class="bot-intro-content">
+        <div class="eyebrow">MEET YOUR NEW AI</div>
+        <h2>Not your ordinary bot.<br><span class="gradient-text">Meet NEXAR BOT.</span></h2>
+        <p>
+          Quick-thinking, witty and confident. NEXAR BOT brings a fresh
+          personality to your AI workspace. Ask anything, challenge ideas
+          and get straight-to-the-point answers.
+        </p>
+        <button class="btn btn-primary btn-large" data-open-auth="signup">
+          Meet NEXAR BOT ↗
         </button>
+      </div>
+
+      <div class="bot-preview">
+        <div class="bot-preview-top">
+          <span class="bot-avatar">N</span>
+          <div>
+            <strong>NEXAR BOT</strong>
+            <small><span class="status-dot"></span> Ready to chat</small>
+          </div>
+          <span class="preview-menu">•••</span>
+        </div>
+
+        <div class="preview-message">
+          So, what's on your mind? Let's make something interesting happen.
+        </div>
+
+        <div class="preview-input">
+          <span>Message NEXAR BOT...</span>
+          <span class="preview-send">↑</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CREATOR -->
+    <section class="creator-section">
+      <div class="eyebrow">THE PEOPLE BEHIND THE VISION</div>
+      <h2>Built with ambition.</h2>
+
+      <div class="creator-card">
+        <div class="creator-mark">∞</div>
+        <div>
+          <h3>Nexar Studios</h3>
+          <p>Creating ideas. Building possibilities.</p>
+          <a href="https://www.youtube.com/@JISSTZ" target="_blank" rel="noopener noreferrer">
+            YouTube: @JISSTZ • 598 subscribers ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- AUTH MODAL -->
+  <div class="modal hidden" id="authModal">
+    <div class="modal-backdrop" data-close-auth></div>
+
+    <div class="modal-card">
+      <button class="modal-close" data-close-auth aria-label="Close">×</button>
+      <div class="modal-logo">∞</div>
+      <h2 id="authTitle">Welcome back</h2>
+      <p id="authDescription">Log in to your NEXAR workspace.</p>
+
+      <form id="authForm">
+        <label for="authName" id="authNameLabel" class="hidden">Your name</label>
+        <input id="authName" type="text" placeholder="Your name" class="hidden">
+
+        <label for="authEmail">Email address</label>
+        <input id="authEmail" type="email" placeholder="you@example.com" required>
+
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" placeholder="Enter password" required>
+
+        <button type="submit" class="btn btn-primary btn-full" id="authSubmit">
+          Log in
+        </button>
+
+        <p class="auth-switch" id="authSwitchText">
+          Don't have an account?
+          <button type="button" id="switchAuthMode">Sign up</button>
+        </p>
+        <p id="authError" class="form-error"></p>
       </form>
-
-      <p class="auth-switch" id="auth-switch">
-        New here?
-        <button type="button" data-open-auth="signup">Create an account</button>
-      </p>
-
-      <p class="demo-note">
-        Demo login only. Secure account authentication is not connected yet.
-      </p>
     </div>
   </div>
 
-  <!-- AI DASHBOARD -->
-  <div id="app-page" class="hidden">
+  <!-- WORKSPACE -->
+  <main id="appPage" class="app-page hidden">
 
+    <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
-      <div class="sidebar-brand">
-        <a class="logo" href="#" id="dashboard-logo">NEXAR<span class="infinity">∞</span></a>
-        <button class="icon-button mobile-close" id="close-sidebar">×</button>
+
+      <div class="sidebar-header">
+        <a href="#" class="brand workspace-brand" id="workspaceHome">
+          <span class="brand-symbol">∞</span>
+          <span>NEXAR<span class="brand-light"> AI</span></span>
+        </a>
+        <button class="icon-button" id="closeSidebar" aria-label="Close sidebar">×</button>
       </div>
 
-      <button class="new-chat-button" id="new-chat">
-        <span class="new-chat-plus">＋</span> New conversation
+      <button class="new-chat-button" id="newChatButton">
+        <span>＋</span> New conversation
       </button>
 
-      <div class="sidebar-section-label">WORKSPACE</div>
+      <div class="sidebar-label">WORKSPACE</div>
 
-      <div class="sidebar-links">
-        <button class="sidebar-link active">
-          <span>◈</span> AI Assistant <span class="link-tag">CHAT</span>
-        </button>
+      <button class="sidebar-link active" data-mode="assistant">
+        <span>◈</span> AI Assistant
+      </button>
 
-        <button class="sidebar-link" data-prompt="Help me brainstorm creative ideas for a new project.">
-          <span>✳</span> Creative studio
-        </button>
+      <button class="sidebar-link bot-sidebar-link" data-mode="bot">
+        <span>⚡</span> NEXAR BOT
+        <span class="new-tag">NEW</span>
+      </button>
 
-        <button class="sidebar-link" data-prompt="Help me write and understand some code.">
-          <span>⌘</span> Code assistant
-        </button>
+      <button class="sidebar-link" data-prompt="Help me create something creative. Give me interesting ideas and a practical plan.">
+        <span>✳</span> Creative studio
+      </button>
 
-        <button class="sidebar-link" data-prompt="Help me research and understand a topic.">
-          <span>⌕</span> Explore & learn
-        </button>
+      <button class="sidebar-link" data-prompt="Act as my coding assistant. Help me understand, write and debug code.">
+        <span>⌘</span> Code assistant
+      </button>
+
+      <button class="sidebar-link" data-prompt="Help me research and understand this topic clearly: ">
+        <span>⌕</span> Explore & learn
+      </button>
+
+      <div class="sidebar-label history-heading">
+        RECENT CONVERSATIONS
+        <button id="clearHistoryButton" title="Clear conversation history">•••</button>
       </div>
 
-      <div class="history-heading">
-        <span>RECENT CONVERSATIONS</span>
-        <button type="button" id="clear-history" class="history-clear-button" title="Delete all saved conversations">Clear</button>
+      <div class="history-search">
+        <span>⌕</span>
+        <input id="historySearch" type="search" placeholder="Search conversations">
       </div>
 
-      <div class="history-list" id="history-list"></div>
+      <div class="history-list" id="historyList"></div>
 
       <div class="sidebar-bottom">
-        <div class="plan-card">
-          <div class="plan-icon">✦</div>
-          <div>
-            <strong>Your AI space</strong>
-            <span>Ready for your next idea</span>
+        <div class="user-profile">
+          <div class="user-avatar" id="userAvatar">N</div>
+          <div class="user-details">
+            <strong id="userName">NEXAR User</strong>
+            <small id="userEmail">Welcome</small>
           </div>
-        </div>
-
-        <div class="profile-row">
-          <div class="avatar" id="user-avatar">N</div>
-
-          <div class="profile-info">
-            <strong id="user-name">NEXAR User</strong>
-            <span id="user-email">Welcome</span>
-          </div>
-
-          <button class="icon-button logout-button" id="logout-button" title="Log out">↗</button>
+          <button class="icon-button" id="logoutButton" title="Log out">↗</button>
         </div>
       </div>
+
     </aside>
 
-    <main class="dashboard-main">
+    <!-- MAIN CHAT -->
+    <section class="workspace-main">
 
-      <header class="dashboard-topbar">
-        <div class="topbar-left">
-          <button class="icon-button menu-button" id="open-sidebar" aria-label="Open sidebar">☰</button>
-          <span class="breadcrumb">Workspace <span>/</span> <strong>AI Assistant</strong></span>
+      <header class="workspace-topbar">
+        <button class="icon-button mobile-menu-button" id="openSidebar" aria-label="Open sidebar">☰</button>
+
+        <div class="mode-title">
+          <span class="mode-icon" id="modeIcon">◈</span>
+          <div>
+            <strong id="modeTitle">NEXAR AI</strong>
+            <small id="modeSubtitle">Intelligence without limits</small>
+          </div>
         </div>
 
-        <div class="topbar-right">
-          <div class="model-pill">
-            <span class="model-spark">✦</span> NEXAR AI <span class="chevron">⌄</span>
-          </div>
-          <div class="topbar-avatar" id="topbar-avatar">N</div>
+        <div class="topbar-actions">
+          <span class="online-indicator"><span class="status-dot"></span> Online</span>
+          <button class="icon-button" id="newChatTopButton" title="New chat">＋</button>
         </div>
       </header>
 
-      <section class="chat-stage">
+      <!-- CHAT AREA -->
+      <div class="chat-scroll" id="chatScroll">
 
-        <div class="welcome-screen" id="welcome-screen">
-          <div class="welcome-orbit">
-            <div class="orbit orbit-one"></div>
-            <div class="orbit orbit-two"></div>
-            <div class="welcome-logo">∞</div>
-            <span class="orbit-star star-one">✦</span>
-            <span class="orbit-star star-two">✧</span>
-          </div>
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-symbol" id="welcomeSymbol">∞</div>
+          <div class="eyebrow" id="welcomeEyebrow">WELCOME TO NEXAR</div>
+          <h1 id="welcomeTitle">What are we<br><span class="gradient-text">thinking today?</span></h1>
+          <p id="welcomeDescription">
+            Ask a question, explore an idea or start building something amazing.
+          </p>
 
-          <div class="eyebrow welcome-eyebrow">NEXAR INTELLIGENCE</div>
-          <h1>Where should we<br><span class="gradient-text">begin today?</span></h1>
-          <p>Your ideas have a place here. Ask, explore, create or build something new.</p>
-
-          <div class="tool-grid">
-
-            <button class="tool-card tool-write" data-prompt="Help me write something creative and engaging.">
-              <span class="tool-icon">✍</span>
-              <span class="tool-title">Write</span>
-              <span class="tool-desc">Stories, scripts & content</span>
-              <span class="tool-arrow">↗</span>
+          <div class="suggestion-grid" id="suggestionGrid">
+            <button class="suggestion-card" data-suggestion="Give me 5 creative business ideas I could start.">
+              <span>✧</span>
+              <strong>Generate ideas</strong>
+              <small>Find your next big idea</small>
             </button>
 
-            <button class="tool-card tool-code" data-prompt="Help me build a coding project step by step.">
-              <span class="tool-icon">⌘</span>
-              <span class="tool-title">Code</span>
-              <span class="tool-desc">Build, debug & understand</span>
-              <span class="tool-arrow">↗</span>
+            <button class="suggestion-card" data-suggestion="Teach me something interesting in a simple way.">
+              <span>⌕</span>
+              <strong>Learn something</strong>
+              <small>Discover a new topic</small>
             </button>
 
-            <button class="tool-card tool-research" data-prompt="Help me research a topic and explain it clearly.">
-              <span class="tool-icon">⌕</span>
-              <span class="tool-title">Research</span>
-              <span class="tool-desc">Explore topics & questions</span>
-              <span class="tool-arrow">↗</span>
+            <button class="suggestion-card" data-suggestion="Help me build a modern website step by step.">
+              <span>⌘</span>
+              <strong>Build a project</strong>
+              <small>Turn ideas into reality</small>
             </button>
 
-            <button class="tool-card tool-create" data-prompt="Give me original creative ideas for a new project.">
-              <span class="tool-icon">✳</span>
-              <span class="tool-title">Create</span>
-              <span class="tool-desc">Ideas & inspiration</span>
-              <span class="tool-arrow">↗</span>
+            <button class="suggestion-card" data-suggestion="Tell me a funny joke that is actually good.">
+              <span>⚡</span>
+              <strong>Surprise me</strong>
+              <small>Let's have some fun</small>
             </button>
-
-            <button class="tool-card tool-analyze" data-prompt="Help me analyze this idea and find ways to improve it.">
-              <span class="tool-icon">◫</span>
-              <span class="tool-title">Analyze</span>
-              <span class="tool-desc">Think through a problem</span>
-              <span class="tool-arrow">↗</span>
-            </button>
-
-            <button class="tool-card tool-learn" data-prompt="Teach me something interesting in a simple way.">
-              <span class="tool-icon">◈</span>
-              <span class="tool-title">Learn</span>
-              <span class="tool-desc">Understand something new</span>
-              <span class="tool-arrow">↗</span>
-            </button>
-
           </div>
         </div>
 
-        <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
-      </section>
+        <div class="chat-messages" id="chatMessages"></div>
 
-      <section class="composer-section">
-        <div class="composer-hint">
-          <span class="hint-dot"></span> Your ideas, one conversation away
-          <span id="attachment-status" class="attachment-status" aria-live="polite"></span>
-        </div>
+      </div>
 
-        <form class="chat-composer" id="chat-form">
-          <textarea id="chat-input" rows="1" placeholder="Message NEXAR AI..." required></textarea>
+      <!-- COMPOSER -->
+      <div class="composer-area">
 
-          <div class="composer-toolbar">
-            <div class="composer-tools">
-              <input id="file-input" type="file" hidden multiple accept=".txt,.md,.csv,.json,.pdf,.docx,.html,.xml,.log">
-              <button type="button" class="composer-tool" id="attach-button" title="Attach text, PDF, DOCX, CSV or other supported files">＋ <span>Attach</span></button>
-              <div class="tools-wrap">
-                <button type="button" class="composer-tool" id="tools-button" aria-expanded="false" aria-controls="tools-menu">✧ <span>Tools</span></button>
-                <div class="tools-menu hidden" id="tools-menu">
-                  <button type="button" class="tools-menu-item" id="web-search-toggle" aria-pressed="false">⌕ <span>Web search</span><small id="web-search-state">Off</small></button>
-                  <button type="button" class="tools-menu-item" data-tool-prompt="Help me write something clear, engaging and well structured.">✍ <span>Writing assistant</span></button>
-                  <button type="button" class="tools-menu-item" data-tool-prompt="Help me write, understand or debug code. Explain the steps clearly.">⌘ <span>Code assistant</span></button>
-                  <button type="button" class="tools-menu-item" data-tool-prompt="Research this topic carefully, explain the key points and include useful sources.">⌕ <span>Research assistant</span></button>
-                </div>
-              </div>
-            </div>
+        <div class="attachment-status hidden" id="attachmentStatus"></div>
 
-            <div class="composer-send-area">
-              <span class="keyboard-hint">↵ to send</span>
-              <button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button>
+        <form class="chat-composer" id="chatForm">
+
+          <div class="composer-tools">
+            <button type="button" class="icon-button" id="attachButton" title="Attach files">＋</button>
+            <input
+              type="file"
+              id="fileInput"
+              class="hidden"
+              multiple
+              accept=".txt,.md,.csv,.json,.pdf,.docx,.html,.xml,.log"
+            >
+
+            <button type="button" class="tool-button" id="toolsButton">
+              ✧ Tools <span>⌄</span>
+            </button>
+
+            <div class="tools-menu hidden" id="toolsMenu">
+              <button type="button" id="webSearchButton">
+                <span>⌕</span>
+                <span>Web search</span>
+                <span class="tool-state" id="webSearchState">OFF</span>
+              </button>
+              <button type="button" data-tool="writing">
+                <span>✎</span> Writing
+              </button>
+              <button type="button" data-tool="coding">
+                <span>⌘</span> Coding
+              </button>
+              <button type="button" data-tool="research">
+                <span>◈</span> Research
+              </button>
             </div>
           </div>
+
+          <textarea
+            id="messageInput"
+            rows="1"
+            placeholder="Message NEXAR AI..."
+            aria-label="Write your message"
+          ></textarea>
+
+          <div class="composer-bottom">
+            <div class="composer-hint">
+              <span>↵</span> Enter to send · Shift + Enter for new line
+            </div>
+            <button type="submit" class="send-button" id="sendButton" aria-label="Send message">
+              ↑
+            </button>
+          </div>
+
         </form>
 
         <p class="disclaimer">
-          NEXAR AI can make mistakes. Verify important information.
+          NEXAR AI can make mistakes. Check important information.
         </p>
-      </section>
+      </div>
 
-    </main>
-  </div>
+    </section>
+  </main>
 
   <script src="script.js"></script>
-
-  <script>
-    // Keep the topbar avatar in sync with the signed-in demo user.
-    const userObserver = new MutationObserver(() => {
-      const name = document.getElementById("user-name");
-      const avatar = document.getElementById("topbar-avatar");
-
-      if (name && avatar) {
-        avatar.textContent =
-          name.textContent.trim().charAt(0).toUpperCase() || "N";
-      }
-    });
-
-    const userNameElement = document.getElementById("user-name");
-
-    if (userNameElement) {
-      userObserver.observe(userNameElement, {
-        childList: true,
-        characterData: true,
-        subtree: true
-      });
-    }
-  </script>
-
 </body>
 </html>
