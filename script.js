@@ -789,7 +789,217 @@ function initialize() {
     }
   } else {
     showLanding();
+  
+/* =========================================
+   NEXAR BOT — SCREEN + CHAT CONNECTION
+========================================= */
+
+(() => {
+  const botButton = document.getElementById("open-nexar-bot");
+  const botScreen = document.getElementById("nexar-bot-screen");
+  const normalChat = document.querySelector(".chat-stage");
+  const normalComposer = document.querySelector(".composer-section");
+
+  const botInput = document.getElementById("nexar-bot-input");
+  const botSend = document.getElementById("nexar-bot-send");
+  const botMessages = document.getElementById("nexar-bot-messages");
+  const botWelcome = document.getElementById("nexar-bot-welcome");
+
+  if (!botButton || !botScreen || !botInput || !botSend || !botMessages) {
+    console.error("NEXAR BOT: Required HTML elements were not found.");
+    return;
   }
+
+  let botHistory = [];
+  let botIsSending = false;
+
+  function openBot() {
+    normalChat?.classList.add("hidden");
+    normalComposer?.classList.add("hidden");
+    botScreen.classList.remove("hidden");
+
+    document.querySelectorAll(".sidebar-link").forEach(link => {
+      link.classList.remove("active");
+    });
+
+    botButton.classList.add("active");
+    botInput.focus();
+  }
+
+  function openNormalChat() {
+    botScreen.classList.add("hidden");
+    normalChat?.classList.remove("hidden");
+    normalComposer?.classList.remove("hidden");
+
+    botButton.classList.remove("active");
+
+    const assistantButton = document.querySelector(
+      '.sidebar-link:not(#open-nexar-bot)'
+    );
+
+    assistantButton?.classList.add("active");
+  }
+
+  botButton.addEventListener("click", openBot);
+
+  // Return to the normal AI Assistant using its sidebar button.
+  document.querySelectorAll(".sidebar-link:not(#open-nexar-bot)")
+    .forEach(button => {
+      button.addEventListener("click", openNormalChat);
+    });
+
+  function addBotMessage(content, sender) {
+    const message = document.createElement("div");
+    message.className = "nexar-bot-message " + sender;
+
+    if (sender === "assistant" &&
+        typeof marked !== "undefined" &&
+        typeof DOMPurify !== "undefined") {
+      message.innerHTML = DOMPurify.sanitize(marked.parse(content));
+    } else {
+      message.textContent = content;
+    }
+
+    botMessages.appendChild(message);
+    botMessages.scrollTop = botMessages.scrollHeight;
+
+    return message;
+  }
+
+  function addBotThinking() {
+    const thinking = document.createElement("div");
+    thinking.className = "nexar-bot-message assistant";
+    thinking.textContent = "NEXAR BOT is thinking...";
+    botMessages.appendChild(thinking);
+    return thinking;
+  }
+
+  async function sendBotMessage(value) {
+    const message = String(value || "").trim();
+
+    if (!message || botIsSending) return;
+
+    botIsSending = true;
+    botInput.value = "";
+    botInput.disabled = true;
+    botSend.disabled = true;
+
+    if (botWelcome) botWelcome.classList.add("hidden");
+
+    addBotMessage(message, "user");
+    const thinking = addBotThinking();
+
+    try {
+      const response = await fetch(
+        "https://nexar-ai-backend.thomasnexar2026-2014.workers.dev/",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: message,
+            history: botHistory.slice(-16).map(item => ({
+              role: item.role === "assistant" ? "model" : "user",
+              text: item.text
+            })),
+            mode: "nexar-bot",
+            personality: "witty, confident, playful, bold and helpful"
+          })
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.error || "Server error: " + response.status
+        );
+      }
+
+      const contentType = response.headers.get("content-type") || "";
+      let reply = "";
+
+      if (contentType.includes("text/event-stream")) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+
+          const events = buffer.split(/\r?\n\r?\n/);
+          buffer = events.pop() || "";
+
+          for (const event of events) {
+            for (const line of event.split(/\r?\n/)) {
+              if (!line.startsWith("data:")) continue;
+
+              const data = line.slice(5).trim();
+              if (!data || data === "[DONE]") continue;
+
+              try {
+                const chunk = JSON.parse(data);
+                reply += chunk.choices?.[0]?.delta?.content || "";
+              } catch {
+                // Ignore incomplete stream events.
+              }
+            }
+          }
+        }
+      } else {
+        const data = await response.json();
+        reply = data.reply || data.response || data.message || "";
+      }
+
+      if (!reply.trim()) {
+        throw new Error("The AI returned an empty response.");
+      }
+
+      thinking.remove();
+      addBotMessage(reply, "assistant");
+
+      botHistory.push(
+        { role: "user", text: message },
+        { role: "assistant", text: reply }
+      );
+
+      botHistory = botHistory.slice(-20);
+
+    } catch (error) {
+      console.error("NEXAR BOT error:", error);
+      thinking.textContent =
+        "I couldn't connect right now. " + error.message;
+    } finally {
+      botIsSending = false;
+      botInput.disabled = false;
+      botSend.disabled = false;
+      botInput.focus();
+    }
+  }
+
+  botSend.addEventListener("click", () => {
+    sendBotMessage(botInput.value);
+  });
+
+  botInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendBotMessage(botInput.value);
+    }
+  });
+
+  document.querySelectorAll("[data-bot-prompt]").forEach(button => {
+    button.addEventListener("click", () => {
+      sendBotMessage(button.dataset.botPrompt);
+    });
+  });
+
+  console.log("NEXAR BOT interface connected.");
+})();
 
   updateModeUI();
 }
