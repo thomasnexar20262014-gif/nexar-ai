@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090b10">
-  <meta name="description" content="NEXAR AI — Your intelligent workspace. Meet NEXAR BOT.">
+  <meta name="description" content="NEXAR AI — Your intelligent AI workspace and autonomous assistant.">
   <title>NEXAR AI — Intelligence Without Limits</title>
 
   <link rel="stylesheet" href="style.css">
@@ -77,12 +77,10 @@
       <div class="hero-visual">
         <div class="orbit orbit-one"></div>
         <div class="orbit orbit-two"></div>
-        <div class="hero-core">
-          <span>∞</span>
-        </div>
+        <div class="hero-core"><span>∞</span></div>
         <div class="floating-tag tag-one">AI CHAT</div>
         <div class="floating-tag tag-two">NEXAR BOT</div>
-        <div class="floating-tag tag-three">CREATIVE AI</div>
+        <div class="floating-tag tag-three">AGENT MODE</div>
       </div>
     </section>
 
@@ -110,6 +108,12 @@
         </article>
 
         <article class="feature-card">
+          <div class="feature-icon">◉</div>
+          <h3>Agent Mode</h3>
+          <p>Give tasks to your AI agent and let it work with connected tools.</p>
+        </article>
+
+        <article class="feature-card">
           <div class="feature-icon">⌘</div>
           <h3>Code Assistant</h3>
           <p>Understand code, build projects and debug your ideas.</p>
@@ -122,15 +126,9 @@
         </article>
 
         <article class="feature-card">
-          <div class="feature-icon">⌕</div>
-          <h3>Explore & Learn</h3>
-          <p>Research topics and discover useful information.</p>
-        </article>
-
-        <article class="feature-card">
           <div class="feature-icon">▤</div>
-          <h3>File Assistant</h3>
-          <p>Work with supported documents and use their contents in your chats.</p>
+          <h3>File & Image Assistant</h3>
+          <p>Upload documents and images to discuss and analyze with AI.</p>
         </article>
 
       </div>
@@ -139,12 +137,12 @@
     <!-- NEXAR BOT INTRO -->
     <section class="bot-intro">
       <div class="bot-intro-content">
-        <div class="eyebrow">MEET YOUR NEW AI</div>
+        <div class="eyebrow">MEET YOUR AI AGENT</div>
         <h2>Not your ordinary bot.<br><span class="gradient-text">Meet NEXAR BOT.</span></h2>
         <p>
-          Quick-thinking, witty and confident. NEXAR BOT brings a fresh
-          personality to your AI workspace. Ask anything, challenge ideas
-          and get straight-to-the-point answers.
+          Quick-thinking, witty and confident. NEXAR BOT is designed
+          to answer questions, use connected tools and help you get
+          things done.
         </p>
         <button class="btn btn-primary btn-large" data-open-auth="signup">
           Meet NEXAR BOT ↗
@@ -162,7 +160,7 @@
         </div>
 
         <div class="preview-message">
-          So, what's on your mind? Let's make something interesting happen.
+          Give me a task. Let's figure out the smartest way to get it done.
         </div>
 
         <div class="preview-input">
@@ -251,6 +249,15 @@
       <button class="sidebar-link bot-sidebar-link" data-mode="bot">
         <span>⚡</span> NEXAR BOT
         <span class="new-tag">NEW</span>
+      </button>
+
+      <button class="sidebar-link" data-mode="agent" id="agentModeButton">
+        <span>◉</span> Agent Mode
+        <span class="new-tag">BETA</span>
+      </button>
+
+      <button class="sidebar-link" data-mode="image" id="imageStudioButton">
+        <span>▧</span> Image Studio
       </button>
 
       <button class="sidebar-link" data-prompt="Help me create something creative. Give me interesting ideas and a practical plan.">
@@ -352,42 +359,123 @@
 
       </div>
 
+      <!-- AGENT ACTIVITY PANEL -->
+      <div class="agent-panel hidden" id="agentPanel">
+        <div class="agent-panel-header">
+          <span>◉</span>
+          <strong>NEXAR AGENT</strong>
+          <span class="agent-status" id="agentStatus">READY</span>
+        </div>
+
+        <div class="agent-activity" id="agentActivity">
+          Your agent activity will appear here.
+        </div>
+
+        <div class="agent-permissions-note">
+          Agent actions use connected tools and permissions. Important actions
+          require your approval.
+        </div>
+      </div>
+
       <!-- COMPOSER -->
       <div class="composer-area">
 
-        <div class="attachment-status hidden" id="attachmentStatus"></div>
+        <!-- ATTACHMENT PREVIEWS -->
+        <div class="attachment-status hidden" id="attachmentStatus">
+        </div>
 
         <form class="chat-composer" id="chatForm">
 
           <div class="composer-tools">
-            <button type="button" class="icon-button" id="attachButton" title="Attach files">＋</button>
+
+            <!-- DOCUMENT UPLOADER -->
+            <button
+              type="button"
+              class="icon-button"
+              id="attachButton"
+              title="Upload documents"
+              aria-label="Upload documents"
+            >📎</button>
+
             <input
               type="file"
               id="fileInput"
               class="hidden"
               multiple
-              accept=".txt,.md,.csv,.json,.pdf,.docx,.html,.xml,.log"
+              accept=".txt,.md,.csv,.json,.pdf,.docx,.html,.xml,.log,.xlsx,.pptx"
             >
 
+            <!-- IMAGE UPLOADER -->
+            <button
+              type="button"
+              class="icon-button image-upload-button"
+              id="imageAttachButton"
+              title="Upload images"
+              aria-label="Upload images"
+            >▧</button>
+
+            <input
+              type="file"
+              id="imageInput"
+              class="hidden"
+              multiple
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+            >
+
+            <!-- VOICE CONTROLS -->
+            <button
+              type="button"
+              class="icon-button"
+              id="voiceInputButton"
+              title="Voice input"
+              aria-label="Start voice input"
+            >🎙</button>
+
+            <button
+              type="button"
+              class="icon-button"
+              id="speakReplyButton"
+              title="Speak latest reply"
+              aria-label="Speak latest reply"
+            >🔊</button>
+
+            <button
+              type="button"
+              class="icon-button"
+              id="stopSpeakingButton"
+              title="Stop speaking"
+              aria-label="Stop speaking"
+            >⏹</button>
+
+            <!-- TOOLS -->
             <button type="button" class="tool-button" id="toolsButton">
               ✧ Tools <span>⌄</span>
             </button>
 
             <div class="tools-menu hidden" id="toolsMenu">
+
               <button type="button" id="webSearchButton">
                 <span>⌕</span>
                 <span>Web search</span>
                 <span class="tool-state" id="webSearchState">OFF</span>
               </button>
+
               <button type="button" data-tool="writing">
                 <span>✎</span> Writing
               </button>
+
               <button type="button" data-tool="coding">
                 <span>⌘</span> Coding
               </button>
+
               <button type="button" data-tool="research">
                 <span>◈</span> Research
               </button>
+
+              <button type="button" data-tool="agent">
+                <span>◉</span> Agent tools
+              </button>
+
             </div>
           </div>
 
@@ -402,6 +490,7 @@
             <div class="composer-hint">
               <span>↵</span> Enter to send · Shift + Enter for new line
             </div>
+
             <button type="submit" class="send-button" id="sendButton" aria-label="Send message">
               ↑
             </button>
@@ -412,6 +501,7 @@
         <p class="disclaimer">
           NEXAR AI can make mistakes. Check important information.
         </p>
+
       </div>
 
     </section>
