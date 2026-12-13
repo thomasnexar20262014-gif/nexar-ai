@@ -863,8 +863,10 @@ try {
   localStorage.removeItem("nexar_demo_user");
 }
 
+
 /* =========================================
-   NEXAR AI — IMAGE STUDIO
+   NEXAR AI — IMAGE STUDIO UPGRADE
+   Image History + Regenerate + Download
    Cloudflare Workers AI — FLUX.1 schnell
 ========================================= */
 
@@ -877,7 +879,93 @@ try {
 
   if (!imageButton || !workspace || !chatScroll || !composer) return;
 
+  const DB_NAME = "NEXAR_Image_Studio";
+  const STORE_NAME = "images";
+  const MAX_HISTORY = 30;
+
+  let db = null;
+  let currentPrompt = "";
+
+  // DATABASE
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error("Your browser does not support image storage."));
+        return;
+      }
+
+      const request = indexedDB.open(DB_NAME, 1);
+
+      request.onupgradeneeded = event => {
+        const database = event.target.result;
+
+        if (!database.objectStoreNames.contains(STORE_NAME)) {
+          database.createObjectStore(STORE_NAME, {
+            keyPath: "id"
+          });
+        }
+      };
+
+      request.onsuccess = () => {
+        db = request.result;
+        resolve(db);
+      };
+
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  function saveImage(record) {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, "readwrite");
+      const store = transaction.objectStore(STORE_NAME);
+
+      store.put(record);
+
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error);
+    });
+  }
+
+  function getImages() {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, "readonly");
+      const request = transaction.objectStore(STORE_NAME).getAll();
+
+      request.onsuccess = () => {
+        resolve(
+          request.result.sort((a, b) => b.createdAt - a.createdAt)
+        );
+      };
+
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  function deleteImage(id) {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, "readwrite");
+
+      transaction.objectStore(STORE_NAME).delete(id);
+
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error);
+    });
+  }
+
+  async function trimHistory() {
+    const images = await getImages();
+
+    if (images.length <= MAX_HISTORY) return;
+
+    for (const image of images.slice(MAX_HISTORY)) {
+      await deleteImage(image.id);
+    }
+  }
+
+  // STYLES
   const imageCSS = document.createElement("style");
+
   imageCSS.textContent = `
     .nexar-image-studio {
       display: none;
@@ -887,20 +975,24 @@ try {
       padding: 35px 22px;
       color: #f5f7fb;
     }
+
     .nexar-image-inner {
       width: 100%;
-      max-width: 760px;
+      max-width: 900px;
       margin: 0 auto;
     }
+
     .nexar-image-inner h1 {
       font-size: clamp(27px, 5vw, 42px);
       margin: 10px 0;
       font-weight: 800;
     }
+
     .nexar-image-inner p {
       color: #9aa5b4;
       line-height: 1.6;
     }
+
     .nexar-image-prompt {
       width: 100%;
       min-height: 125px;
@@ -913,10 +1005,13 @@ try {
       border-radius: 14px;
       font: inherit;
       outline: none;
+      box-sizing: border-box;
     }
+
     .nexar-image-prompt:focus {
       border-color: #baff45;
     }
+
     .nexar-image-generate {
       margin-top: 14px;
       padding: 13px 22px;
@@ -927,15 +1022,18 @@ try {
       font-weight: 800;
       cursor: pointer;
     }
+
     .nexar-image-generate:disabled {
       opacity: .55;
       cursor: wait;
     }
+
     .nexar-image-status {
       margin-top: 15px;
       color: #baff45;
       font-size: 13px;
     }
+
     .nexar-image-result {
       display: none;
       margin-top: 25px;
@@ -944,28 +1042,41 @@ try {
       border: 1px solid rgba(255,255,255,.1);
       border-radius: 16px;
     }
+
     .nexar-image-result img {
       display: block;
       width: 100%;
       height: auto;
       border-radius: 10px;
     }
-    .nexar-image-download {
+
+    .nexar-image-download,
+    .nexar-image-regenerate {
       display: inline-block;
-      margin-top: 14px;
+      margin: 14px 8px 0 0;
       padding: 11px 18px;
+      border: 0;
       border-radius: 9px;
       background: #baff45;
       color: #090b10;
       font-weight: 800;
       text-decoration: none;
+      cursor: pointer;
     }
+
+    .nexar-image-regenerate {
+      background: #202b3b;
+      color: white;
+      border: 1px solid rgba(255,255,255,.15);
+    }
+
     .nexar-image-examples {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 15px;
     }
+
     .nexar-image-examples button {
       padding: 9px 12px;
       color: #cbd3df;
@@ -974,46 +1085,185 @@ try {
       border-radius: 20px;
       cursor: pointer;
     }
+
+    .nexar-history-section {
+      margin-top: 45px;
+      padding-top: 25px;
+      border-top: 1px solid rgba(255,255,255,.1);
+    }
+
+    .nexar-history-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .nexar-history-heading h2 {
+      font-size: 22px;
+      margin: 0;
+    }
+
+    .nexar-history-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 15px;
+    }
+
+    .nexar-history-card {
+      overflow: hidden;
+      background: #121824;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 13px;
+    }
+
+    .nexar-history-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      cursor: pointer;
+    }
+
+    .nexar-history-info {
+      padding: 10px;
+    }
+
+    .nexar-history-prompt {
+      color: #b8c1ce;
+      font-size: 12px;
+      line-height: 1.5;
+      height: 36px;
+      overflow: hidden;
+    }
+
+    .nexar-history-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .nexar-history-actions button,
+    .nexar-history-actions a {
+      flex: 1;
+      text-align: center;
+      padding: 7px;
+      font-size: 11px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 7px;
+      background: #202b3b;
+      color: white;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .nexar-history-empty {
+      padding: 25px;
+      color: #8994a4;
+      text-align: center;
+      background: #121824;
+      border-radius: 12px;
+    }
+
+    .nexar-history-clear {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,.15);
+      color: #ff8c8c;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
     @media(max-width:600px) {
-      .nexar-image-studio { padding: 22px 14px; }
+      .nexar-image-studio {
+        padding: 22px 14px;
+      }
+
+      .nexar-history-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
   `;
+
   document.head.appendChild(imageCSS);
 
+  // PANEL
   const panel = document.createElement("section");
   panel.className = "nexar-image-studio";
+
   panel.innerHTML = `
     <div class="nexar-image-inner">
+
       <div style="color:#baff45;font-size:12px;font-weight:800;letter-spacing:2px">
         ✦ NEXAR CREATIVE STUDIO
       </div>
-      <h1>Create anything.</h1>
-      <p>Turn your imagination into AI-generated artwork, logos,
-      gaming posters, thumbnails and wallpapers.</p>
 
-      <textarea class="nexar-image-prompt"
+      <h1>Create anything.</h1>
+
+      <p>
+        Turn your imagination into AI-generated artwork,
+        logos, gaming posters, thumbnails and wallpapers.
+      </p>
+
+      <textarea
+        class="nexar-image-prompt"
         id="nexarImagePrompt"
         maxlength="2048"
-        placeholder="Describe the image you want..."></textarea>
+        placeholder="Describe the image you want..."
+      ></textarea>
 
       <div class="nexar-image-examples">
         <button type="button" data-example="A futuristic luxury sports car in a rainy neon city at night, cinematic photography">Luxury car</button>
         <button type="button" data-example="A premium futuristic technology company logo, infinity symbol, black background, neon green accents">AI logo</button>
-        <button type="button" data-example="A dramatic Need for Speed inspired street racing game thumbnail, rainy night, cinematic lights">Gaming thumbnail</button>
+        <button type="button" data-example="A dramatic street racing game thumbnail, rainy night, cinematic lights">Gaming thumbnail</button>
         <button type="button" data-example="A beautiful futuristic city at sunset, ultra detailed digital artwork">Wallpaper</button>
       </div>
 
-      <button class="nexar-image-generate" id="nexarGenerateImage" type="button">
+      <button
+        class="nexar-image-generate"
+        id="nexarGenerateImage"
+        type="button"
+      >
         ✨ Generate image
       </button>
 
-      <div class="nexar-image-status" id="nexarImageStatus" aria-live="polite"></div>
+      <div
+        class="nexar-image-status"
+        id="nexarImageStatus"
+        aria-live="polite"
+      ></div>
 
       <div class="nexar-image-result" id="nexarImageResult">
         <img id="nexarGeneratedImage" alt="Your AI-generated image">
-        <a class="nexar-image-download" id="nexarImageDownload"
-          download="nexar-ai-image.jpg">↓ Download image</a>
+
+        <a
+          class="nexar-image-download"
+          id="nexarImageDownload"
+          download="nexar-ai-image.jpg"
+        >↓ Download image</a>
+
+        <button
+          class="nexar-image-regenerate"
+          id="nexarRegenerateImage"
+          type="button"
+        >↻ Regenerate</button>
       </div>
+
+      <section class="nexar-history-section">
+        <div class="nexar-history-heading">
+          <h2>🖼 Image History</h2>
+          <button class="nexar-history-clear" id="nexarClearImages">
+            Clear history
+          </button>
+        </div>
+
+        <div class="nexar-history-grid" id="nexarHistoryGrid">
+          <div class="nexar-history-empty">Loading image history...</div>
+        </div>
+      </section>
+
     </div>
   `;
 
@@ -1025,10 +1275,15 @@ try {
   const result = panel.querySelector("#nexarImageResult");
   const preview = panel.querySelector("#nexarGeneratedImage");
   const download = panel.querySelector("#nexarImageDownload");
+  const regenerateButton = panel.querySelector("#nexarRegenerateImage");
+  const historyGrid = panel.querySelector("#nexarHistoryGrid");
+  const clearHistoryButton = panel.querySelector("#nexarClearImages");
 
+  // NAVIGATION
   function showImageStudio() {
     chatScroll.style.display = "none";
     composer.style.display = "none";
+
     if (agentPanel) agentPanel.style.display = "none";
 
     panel.style.display = "block";
@@ -1041,12 +1296,15 @@ try {
     if (title) title.textContent = "Image Studio";
     if (subtitle) subtitle.textContent = "Create with AI";
     if (icon) icon.textContent = "▧";
+
+    renderHistory();
   }
 
   function hideImageStudio() {
     panel.style.display = "none";
     chatScroll.style.display = "";
     composer.style.display = "";
+
     if (agentPanel) agentPanel.style.display = "";
 
     imageButton.classList.remove("active");
@@ -1060,6 +1318,7 @@ try {
     }
   });
 
+  // EXAMPLE PROMPTS
   panel.querySelectorAll("[data-example]").forEach(button => {
     button.addEventListener("click", () => {
       promptInput.value = button.dataset.example;
@@ -1067,7 +1326,105 @@ try {
     });
   });
 
-  generateButton.addEventListener("click", async () => {
+  // SHOW IMAGE
+  function displayImage(image, prompt) {
+    currentPrompt = prompt;
+    promptInput.value = prompt;
+
+    preview.src = image;
+    download.href = image;
+
+    result.style.display = "block";
+    result.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+
+  // HISTORY GALLERY
+  async function renderHistory() {
+    if (!db) return;
+
+    try {
+      const images = await getImages();
+
+      historyGrid.innerHTML = "";
+
+      if (!images.length) {
+        historyGrid.innerHTML = `
+          <div class="nexar-history-empty">
+            Your generated images will appear here.
+          </div>
+        `;
+        return;
+      }
+
+      images.forEach(image => {
+        const card = document.createElement("article");
+        card.className = "nexar-history-card";
+
+        const img = document.createElement("img");
+        img.src = image.data;
+        img.alt = "Generated NEXAR artwork";
+        img.loading = "lazy";
+
+        img.addEventListener("click", () => {
+          displayImage(image.data, image.prompt);
+          status.textContent = "✓ Previous image opened.";
+        });
+
+        const info = document.createElement("div");
+        info.className = "nexar-history-info";
+
+        const prompt = document.createElement("div");
+        prompt.className = "nexar-history-prompt";
+        prompt.textContent = image.prompt;
+
+        const actions = document.createElement("div");
+        actions.className = "nexar-history-actions";
+
+        const view = document.createElement("button");
+        view.textContent = "View";
+        view.type = "button";
+
+        view.addEventListener("click", () => {
+          displayImage(image.data, image.prompt);
+          status.textContent = "✓ Previous image opened.";
+        });
+
+        const regenerate = document.createElement("button");
+        regenerate.textContent = "↻ Again";
+        regenerate.type = "button";
+
+        regenerate.addEventListener("click", () => {
+          promptInput.value = image.prompt;
+          currentPrompt = image.prompt;
+          generateImage();
+        });
+
+        const save = document.createElement("a");
+        save.textContent = "Download";
+        save.href = image.data;
+        save.download = "nexar-ai-image.jpg";
+
+        actions.append(view, regenerate, save);
+        info.append(prompt, actions);
+        card.append(img, info);
+        historyGrid.appendChild(card);
+      });
+
+    } catch (error) {
+      console.error("NEXAR history error:", error);
+      historyGrid.innerHTML = `
+        <div class="nexar-history-empty">
+          Could not load image history.
+        </div>
+      `;
+    }
+  }
+
+  // IMAGE GENERATION
+  async function generateImage() {
     const prompt = promptInput.value.trim();
 
     if (!prompt) {
@@ -1076,14 +1433,20 @@ try {
     }
 
     generateButton.disabled = true;
+    regenerateButton.disabled = true;
+
     generateButton.textContent = "⏳ Creating your image...";
-    status.textContent = "NEXAR is creating your artwork. This may take a little while.";
+    status.textContent =
+      "NEXAR is creating your artwork. Please wait...";
+
     result.style.display = "none";
 
     try {
       const response = await fetch(API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify({
           action: "generate_image",
           prompt
@@ -1093,21 +1456,89 @@ try {
       const data = await response.json();
 
       if (!response.ok || !data.success || !data.image) {
-        throw new Error(data.error || "Image generation failed.");
+        throw new Error(
+          data.error || "Image generation failed."
+        );
       }
 
-      preview.src = data.image;
-      download.href = data.image;
-      result.style.display = "block";
-      status.textContent = "✓ Your image is ready!";
-      result.scrollIntoView({ behavior: "smooth", block: "start" });
+      displayImage(data.image, prompt);
+
+      // SAVE TO DATABASE
+      try {
+        await saveImage({
+          id: Date.now().toString() + Math.random().toString(16).slice(2),
+          prompt,
+          data: data.image,
+          createdAt: Date.now()
+        });
+
+        await trimHistory();
+        await renderHistory();
+
+        status.textContent = "✓ Image generated and saved to history!";
+
+      } catch (storageError) {
+        console.error("Image storage error:", storageError);
+        status.textContent =
+          "✓ Image generated! But browser storage failed: " +
+          storageError.message;
+      }
 
     } catch (error) {
       console.error("NEXAR Image Studio:", error);
-      status.textContent = "Could not generate image: " + error.message;
+      status.textContent =
+        "Could not generate image: " + error.message;
+
     } finally {
       generateButton.disabled = false;
+      regenerateButton.disabled = false;
       generateButton.textContent = "✨ Generate image";
     }
+  }
+
+  generateButton.addEventListener("click", generateImage);
+
+  regenerateButton.addEventListener("click", () => {
+    if (currentPrompt) {
+      promptInput.value = currentPrompt;
+    }
+
+    generateImage();
   });
+
+  // CLEAR IMAGE HISTORY
+  clearHistoryButton.addEventListener("click", async () => {
+    if (!confirm("Delete all saved generated images?")) return;
+
+    try {
+      const transaction = db.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).clear();
+
+      transaction.oncomplete = () => {
+        renderHistory();
+        status.textContent = "Image history cleared.";
+      };
+
+      transaction.onerror = () => {
+        status.textContent = "Could not clear image history.";
+      };
+
+    } catch (error) {
+      status.textContent = "Storage error: " + error.message;
+    }
+  });
+
+  // START DATABASE
+  openDatabase()
+    .then(() => renderHistory())
+    .catch(error => {
+      console.error("NEXAR image database:", error);
+      historyGrid.innerHTML = `
+        <div class="nexar-history-empty">
+          Image history storage is unavailable in this browser.
+        </div>
+      `;
+    });
+
 })();
+
