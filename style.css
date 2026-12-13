@@ -1684,3 +1684,30 @@ a {
     align-items: flex-start;
   }
 }
+/* NEXAR AI — AUTH MODAL FIX */
+#authModal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+#authModal.hidden {
+  display: none !important;
+}
+
+#authModal:not(.hidden) {
+  display: grid !important;
+}
+
+#authModal .modal-card {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+#authModal .modal-backdrop {
+  z-index: 1;
+}
