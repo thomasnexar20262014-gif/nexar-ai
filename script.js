@@ -1542,3 +1542,131 @@ try {
 
 })();
 
+/* =========================================
+   NEXAR AI — VOICE MODE
+   Free browser speech recognition + speech
+========================================= */
+
+(() => {
+  const micButton = document.getElementById("voiceInputButton");
+  const speakButton = document.getElementById("speakReplyButton");
+  const stopButton = document.getElementById("stopSpeakingButton");
+  const messageInput = document.getElementById("messageInput");
+  const chatMessages = document.getElementById("chatMessages");
+
+  if (!micButton || !speakButton || !stopButton ||
+      !messageInput || !chatMessages) {
+    console.warn("NEXAR Voice: Required HTML elements not found.");
+    return;
+  }
+
+  // VOICE INPUT
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  let recognition = null;
+  let isListening = false;
+
+  if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      isListening = true;
+      micButton.textContent = "🔴";
+      micButton.title = "Listening...";
+    };
+
+    recognition.onresult = event => {
+      const transcript =
+        event.results[0][0].transcript.trim();
+
+      if (transcript) {
+        messageInput.value =
+          (messageInput.value.trim()
+            ? messageInput.value.trim() + " "
+            : "") + transcript;
+
+        messageInput.focus();
+      }
+    };
+
+    recognition.onerror = event => {
+      console.error("Voice input error:", event.error);
+
+      if (event.error === "not-allowed") {
+        alert("Please allow microphone access in your browser.");
+      }
+    };
+
+    recognition.onend = () => {
+      isListening = false;
+      micButton.textContent = "🎙";
+      micButton.title = "Voice input";
+    };
+
+    micButton.addEventListener("click", () => {
+      if (isListening) {
+        recognition.stop();
+        return;
+      }
+
+      try {
+        recognition.start();
+      } catch (error) {
+        console.error("Could not start microphone:", error);
+      }
+    });
+  } else {
+    micButton.addEventListener("click", () => {
+      alert("Voice input is not supported in this browser. Try Google Chrome.");
+    });
+  }
+
+  // VOICE OUTPUT
+  speakButton.addEventListener("click", () => {
+    if (!("speechSynthesis" in window)) {
+      alert("Voice output is not supported in this browser.");
+      return;
+    }
+
+    const replies =
+      chatMessages.querySelectorAll(".message.assistant");
+
+    const latestReply = replies[replies.length - 1];
+
+    if (!latestReply) {
+      alert("NEXAR BOT has not replied yet.");
+      return;
+    }
+
+    const text = latestReply.innerText
+      .replace(/```[\s\S]*?```/g, " Code block omitted. ")
+      .replace(/https?:\/\/\S+/g, "")
+      .replace(/[#*_`~]/g, " ")
+      .trim();
+
+    if (!text) return;
+
+    speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-IN";
+    utterance.rate = 1;
+    utterance.pitch = 1;
+
+    speechSynthesis.speak(utterance);
+  });
+
+  // STOP SPEAKING
+  stopButton.addEventListener("click", () => {
+    if ("speechSynthesis" in window) {
+      speechSynthesis.cancel();
+    }
+  });
+
+  console.log("NEXAR Voice Mode initialized.");
+})();
+
