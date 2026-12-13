@@ -1,4 +1,3 @@
-
 /* =========================================
    NEXAR AI — MAIN SCRIPT
    Login fix + Chat + NEXAR BOT
@@ -228,6 +227,10 @@ if (authModal) {
 ========================================= */
 
 function showLanding() {
+  // Show the public navigation only on the landing page.
+  const navbar = $(".navbar");
+  if (navbar) navbar.classList.remove("hidden");
+
   if (landingPage) {
     landingPage.classList.remove("hidden");
     landingPage.style.display = "";
@@ -242,6 +245,10 @@ function showLanding() {
 }
 
 function showDashboard() {
+  // Hide the public Login / Get started navigation in the workspace.
+  const navbar = $(".navbar");
+  if (navbar) navbar.classList.add("hidden");
+
   currentUser = JSON.parse(
     localStorage.getItem(USER_STORAGE) || "null"
   );
@@ -420,6 +427,390 @@ function renderMessage(message) {
     : (isBot ? "NEXAR BOT" : "NEXAR AI");
 
   const content = document.createElement("div");
+  content.className = "message-content";
+     const fileSnapshot = attachedFiles.map(file => ({ ...file }));
+
+  addMessage("user", userContent);
+
+  attachedFiles = [];
+  updateAttachmentStatus();
+
+  messageInput.value = "";
+  messageInput.style.height = "auto";
+
+  isSending = true;
+
+  const sendButton = $("#sendButton");
+  if (sendButton) sendButton.disabled = true;
+
+  showThinking();
+
+  const previousHistory = chat.messages
+    .slice(0, -1)
+    .slice(-12)
+    .map(message => ({
+      role: message.role === "assistant" ? "assistant" : "user",
+      content: message.content
+    }));
+
+  const requestBody = {
+    message: userContent,
+    history: previousHistory,
+    files: fileSnapshot,
+    webSearch: webSearchEnabled,
+    system: buildSystemInstruction(),
+    mode: currentMode
+  };
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(requestBody)
+    });
+
+    if (!response.ok) {
+      let errorText = `Server error (${response.status})`;
+
+      try {
+        const errorData = await response.json();
+        errorText =
+          errorData.error || errorData.message || errorText;
+      } catch {}
+
+      throw new Error(errorText);
+    }
+
+    const data = await response.json();
+
+    const answer =
+      data.reply ||
+      data.response ||
+      data.answer ||
+      data.message ||
+      data.content ||
+      data.text;
+
+    if (!answer || typeof answer !== "string") {
+      throw new Error("The AI returned an empty response.");
+    }
+
+    removeThinking();
+    addMessage("assistant", answer);
+
+  } catch (error) {
+    removeThinking();
+
+    addMessage(
+      "assistant",
+      `I couldn't reach the AI service.
+
+**Error:** ${error.message}
+
+Please try again in a moment.`
+    );
+
+  } finally {
+    isSending = false;
+
+    if (sendButton) sendButton.disabled = false;
+
+    messageInput.focus();
+  }
+}
+
+/* =========================================
+   MAIN EVENT LISTENERS
+========================================= */
+
+on("#logoutButton", "click", logout);
+
+on("#homeLink", "click", event => {
+  event.preventDefault();
+  showLanding();
+});
+
+on("#workspaceHome", "click", event => {
+  event.preventDefault();
+  createNewChat();
+  setMode("assistant");
+});
+
+on("#exploreButton", "click", () => {
+  $("#features")?.scrollIntoView({ behavior: "smooth" });
+});
+
+on("#newChatButton", "click", createNewChat);
+on("#newChatTopButton", "click", createNewChat);
+on("#clearHistoryButton", "click", clearHistory);
+
+on("#historySearch", "input", renderHistory);
+
+onAll(".sidebar-link[data-mode]", "click", event => {
+  const button = event.currentTarget;
+  const nextMode = button.dataset.mode;
+
+  setMode(nextMode);
+  createNewChat();
+
+  sidebar?.classList.remove("sidebar-open");
+});
+
+onAll(".sidebar-link[data-prompt]", "click", event => {
+  setMode("assistant");
+  createNewChat();
+
+  if (messageInput) {
+    messageInput.value = event.currentTarget.dataset.prompt || "";
+    messageInput.focus();
+  }
+
+  sidebar?.classList.remove("sidebar-open");
+});
+
+onAll("[data-suggestion]", "click", event => {
+  if (messageInput) {
+    messageInput.value = event.currentTarget.dataset.suggestion || "";
+    messageInput.focus();
+  }
+});
+
+if (chatForm) {
+  chatForm.addEventListener("submit", event => {
+    event.preventDefault();
+    sendMessage();
+  });
+}
+
+if (messageInput) {
+  messageInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage();
+    }
+  });
+
+  messageInput.addEventListener("input", () => {
+    messageInput.style.height = "auto";
+
+    messageInput.style.height =
+      Math.min(messageInput.scrollHeight, 180) + "px";
+  });
+}
+
+on("#attachButton", "click", () => {
+  $("#fileInput")?.click();
+});
+
+on("#fileInput", "change", event => {
+  attachSelectedFiles(event.target.files);
+});
+
+on("#toolsButton", "click", () => {
+  $("#toolsMenu")?.classList.toggle("hidden");
+});
+
+on("#webSearchButton", "click", () => {
+  setWebSearch(!webSearchEnabled);
+});
+
+onAll("[data-tool]", "click", event => {
+  applyTool(event.currentTarget.dataset.tool);
+});
+
+on("#openSidebar", "click", () => {
+  sidebar?.classList.add("sidebar-open");
+});
+
+on("#closeSidebar", "click", () => {
+  sidebar?.classList.remove("sidebar-open");
+});
+
+document.addEventListener("click", event => {
+  if (!(event.target instanceof Element)) return;
+
+  if (!event.target.closest(".composer-tools")) {
+    $("#toolsMenu")?.classList.add("hidden");
+  }
+});
+
+/* =========================================
+   NEXAR BOT CONNECTION
+========================================= */
+
+function initializeNexarBot() {
+  const botButton = $("#open-nexar-bot");
+  const botScreen = $("#nexar-bot-screen");
+  const normalChat = $(".chat-stage");
+  const normalComposer = $(".composer-section");
+
+  const botInput = $("#nexar-bot-input");
+  const botSend = $("#nexar-bot-send");
+  const botMessages = $("#nexar-bot-messages");
+  const botWelcome = $("#nexar-bot-welcome");
+
+  if (
+    !botButton ||
+    !botScreen ||
+    !botInput ||
+    !botSend ||
+    !botMessages
+  ) {
+    return;
+  }
+
+  let botHistory = [];
+  let botIsSending = false;
+
+  function openBot() {
+    normalChat?.classList.add("hidden");
+    normalComposer?.classList.add("hidden");
+
+    botScreen.classList.remove("hidden");
+
+    $$(".sidebar-link").forEach(link => {
+      link.classList.remove("active");
+    });
+
+    botButton.classList.add("active");
+    botInput.focus();
+  }
+
+  function openNormalChat() {
+    botScreen.classList.add("hidden");
+
+    normalChat?.classList.remove("hidden");
+    normalComposer?.classList.remove("hidden");
+
+    botButton.classList.remove("active");
+  }
+
+  botButton.addEventListener("click", openBot);
+
+  function addBotMessage(content, sender) {
+    const message = document.createElement("div");
+    message.className = "nexar-bot-message " + sender;
+
+    if (
+      sender === "assistant" &&
+      window.marked &&
+      window.DOMPurify
+    ) {
+      message.innerHTML =
+        DOMPurify.sanitize(marked.parse(content));
+    } else {
+      message.textContent = content;
+    }
+
+    botMessages.append(message);
+    botMessages.scrollTop = botMessages.scrollHeight;
+
+    return message;
+  }
+
+  async function sendBotMessage(value) {
+    const message = String(value || "").trim();
+
+    if (!message || botIsSending) return;
+
+    botIsSending = true;
+
+    botInput.value = "";
+    botInput.disabled = true;
+    botSend.disabled = true;
+
+    botWelcome?.classList.add("hidden");
+
+    addBotMessage(message, "user");
+
+    const thinking = addBotMessage(
+      "NEXAR BOT is thinking...",
+      "assistant"
+    );
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message,
+          history: botHistory.slice(-16).map(item => ({
+            role: item.role,
+            content: item.content
+          })),
+          mode: "bot",
+          system: buildSystemInstruction()
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+
+        throw new Error(
+          errorData.error || "Server error: " + response.status
+        );
+      }
+
+      const data = await response.json();
+
+      const reply =
+        data.reply ||
+        data.response ||
+        data.answer ||
+        data.message ||
+        data.content ||
+        data.text;
+
+      if (!reply || typeof reply !== "string") {
+        throw new Error("The AI returned an empty response.");
+      }
+
+      thinking.remove();
+
+      addBotMessage(reply, "assistant");
+
+      botHistory.push(
+        { role: "user", content: message },
+        { role: "assistant", content: reply }
+      );
+
+      botHistory = botHistory.slice(-20);
+
+    } catch (error) {
+      thinking.textContent =
+        "I couldn't connect right now. " + error.message;
+
+    } finally {
+      botIsSending = false;
+      botInput.disabled = false;
+      botSend.disabled = false;
+      botInput.focus();
+    }
+  }
+
+  botSend.addEventListener("click", () => {
+    sendBotMessage(botInput.value);
+  });
+
+  botInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendBotMessage(botInput.value);
+    }
+  });
+
+  $$("[data-bot-prompt]").forEach(button => {
+    button.addEventListener("click", () => {
+      sendBotMessage(button.dataset.botPrompt);
+    });
+  });
+
+  console.log("NEXAR BOT connected.");
+}
   content.className = "message-content";
   content.innerHTML = formatMarkdown(message.content);
 
@@ -850,432 +1241,3 @@ async function sendMessage() {
 
   const userContent =
     text || "Please review the attached file(s).";
-
-  const fileSnapshot = attachedFiles.map(file => ({ ...file }));
-
-  addMessage("user", userContent);
-
-  attachedFiles = [];
-  updateAttachmentStatus();
-
-  messageInput.value = "";
-  messageInput.style.height = "auto";
-
-  isSending = true;
-
-  const sendButton = $("#sendButton");
-  if (sendButton) sendButton.disabled = true;
-
-  showThinking();
-
-  const previousHistory = chat.messages
-    .slice(0, -1)
-    .slice(-12)
-    .map(message => ({
-      role: message.role === "assistant" ? "assistant" : "user",
-      content: message.content
-    }));
-
-  const requestBody = {
-    message: userContent,
-    history: previousHistory,
-    files: fileSnapshot,
-    webSearch: webSearchEnabled,
-    system: buildSystemInstruction(),
-    mode: currentMode
-  };
-
-  try {
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(requestBody)
-    });
-
-    if (!response.ok) {
-      let errorText = `Server error (${response.status})`;
-
-      try {
-        const errorData = await response.json();
-        errorText =
-          errorData.error || errorData.message || errorText;
-      } catch {}
-
-      throw new Error(errorText);
-    }
-
-    const data = await response.json();
-
-    const answer =
-      data.reply ||
-      data.response ||
-      data.answer ||
-      data.message ||
-      data.content ||
-      data.text;
-
-    if (!answer || typeof answer !== "string") {
-      throw new Error("The AI returned an empty response.");
-    }
-
-    removeThinking();
-    addMessage("assistant", answer);
-
-  } catch (error) {
-    removeThinking();
-
-    addMessage(
-      "assistant",
-      `I couldn't reach the AI service.
-
-**Error:** ${error.message}
-
-Please try again in a moment.`
-    );
-
-  } finally {
-    isSending = false;
-
-    if (sendButton) sendButton.disabled = false;
-
-    messageInput.focus();
-  }
-}
-
-/* =========================================
-   MAIN EVENT LISTENERS
-========================================= */
-
-on("#logoutButton", "click", logout);
-
-on("#homeLink", "click", event => {
-  event.preventDefault();
-  showLanding();
-});
-
-on("#workspaceHome", "click", event => {
-  event.preventDefault();
-  createNewChat();
-  setMode("assistant");
-});
-
-on("#exploreButton", "click", () => {
-  $("#features")?.scrollIntoView({ behavior: "smooth" });
-});
-
-on("#newChatButton", "click", createNewChat);
-on("#newChatTopButton", "click", createNewChat);
-on("#clearHistoryButton", "click", clearHistory);
-
-on("#historySearch", "input", renderHistory);
-
-onAll(".sidebar-link[data-mode]", "click", event => {
-  const button = event.currentTarget;
-  const nextMode = button.dataset.mode;
-
-  setMode(nextMode);
-  createNewChat();
-
-  sidebar?.classList.remove("sidebar-open");
-});
-
-onAll(".sidebar-link[data-prompt]", "click", event => {
-  setMode("assistant");
-  createNewChat();
-
-  if (messageInput) {
-    messageInput.value = event.currentTarget.dataset.prompt || "";
-    messageInput.focus();
-  }
-
-  sidebar?.classList.remove("sidebar-open");
-});
-
-onAll("[data-suggestion]", "click", event => {
-  if (messageInput) {
-    messageInput.value = event.currentTarget.dataset.suggestion || "";
-    messageInput.focus();
-  }
-});
-
-if (chatForm) {
-  chatForm.addEventListener("submit", event => {
-    event.preventDefault();
-    sendMessage();
-  });
-}
-
-if (messageInput) {
-  messageInput.addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      sendMessage();
-    }
-  });
-
-  messageInput.addEventListener("input", () => {
-    messageInput.style.height = "auto";
-
-    messageInput.style.height =
-      Math.min(messageInput.scrollHeight, 180) + "px";
-  });
-}
-
-on("#attachButton", "click", () => {
-  $("#fileInput")?.click();
-});
-
-on("#fileInput", "change", event => {
-  attachSelectedFiles(event.target.files);
-});
-
-on("#toolsButton", "click", () => {
-  $("#toolsMenu")?.classList.toggle("hidden");
-});
-
-on("#webSearchButton", "click", () => {
-  setWebSearch(!webSearchEnabled);
-});
-
-onAll("[data-tool]", "click", event => {
-  applyTool(event.currentTarget.dataset.tool);
-});
-
-on("#openSidebar", "click", () => {
-  sidebar?.classList.add("sidebar-open");
-});
-
-on("#closeSidebar", "click", () => {
-  sidebar?.classList.remove("sidebar-open");
-});
-
-document.addEventListener("click", event => {
-  if (!(event.target instanceof Element)) return;
-
-  if (!event.target.closest(".composer-tools")) {
-    $("#toolsMenu")?.classList.add("hidden");
-  }
-});
-
-/* =========================================
-   NEXAR BOT CONNECTION
-========================================= */
-
-function initializeNexarBot() {
-  const botButton = $("#open-nexar-bot");
-  const botScreen = $("#nexar-bot-screen");
-  const normalChat = $(".chat-stage");
-  const normalComposer = $(".composer-section");
-
-  const botInput = $("#nexar-bot-input");
-  const botSend = $("#nexar-bot-send");
-  const botMessages = $("#nexar-bot-messages");
-  const botWelcome = $("#nexar-bot-welcome");
-
-  if (
-    !botButton ||
-    !botScreen ||
-    !botInput ||
-    !botSend ||
-    !botMessages
-  ) {
-    return;
-  }
-
-  let botHistory = [];
-  let botIsSending = false;
-
-  function openBot() {
-    normalChat?.classList.add("hidden");
-    normalComposer?.classList.add("hidden");
-
-    botScreen.classList.remove("hidden");
-
-    $$(".sidebar-link").forEach(link => {
-      link.classList.remove("active");
-    });
-
-    botButton.classList.add("active");
-    botInput.focus();
-  }
-
-  function openNormalChat() {
-    botScreen.classList.add("hidden");
-
-    normalChat?.classList.remove("hidden");
-    normalComposer?.classList.remove("hidden");
-
-    botButton.classList.remove("active");
-  }
-
-  botButton.addEventListener("click", openBot);
-
-  function addBotMessage(content, sender) {
-    const message = document.createElement("div");
-    message.className = "nexar-bot-message " + sender;
-
-    if (
-      sender === "assistant" &&
-      window.marked &&
-      window.DOMPurify
-    ) {
-      message.innerHTML =
-        DOMPurify.sanitize(marked.parse(content));
-    } else {
-      message.textContent = content;
-    }
-
-    botMessages.append(message);
-    botMessages.scrollTop = botMessages.scrollHeight;
-
-    return message;
-  }
-
-  async function sendBotMessage(value) {
-    const message = String(value || "").trim();
-
-    if (!message || botIsSending) return;
-
-    botIsSending = true;
-
-    botInput.value = "";
-    botInput.disabled = true;
-    botSend.disabled = true;
-
-    botWelcome?.classList.add("hidden");
-
-    addBotMessage(message, "user");
-
-    const thinking = addBotMessage(
-      "NEXAR BOT is thinking...",
-      "assistant"
-    );
-
-    try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message,
-          history: botHistory.slice(-16).map(item => ({
-            role: item.role,
-            content: item.content
-          })),
-          mode: "bot",
-          system: buildSystemInstruction()
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-
-        throw new Error(
-          errorData.error || "Server error: " + response.status
-        );
-      }
-
-      const data = await response.json();
-
-      const reply =
-        data.reply ||
-        data.response ||
-        data.answer ||
-        data.message ||
-        data.content ||
-        data.text;
-
-      if (!reply || typeof reply !== "string") {
-        throw new Error("The AI returned an empty response.");
-      }
-
-      thinking.remove();
-
-      addBotMessage(reply, "assistant");
-
-      botHistory.push(
-        { role: "user", content: message },
-        { role: "assistant", content: reply }
-      );
-
-      botHistory = botHistory.slice(-20);
-
-    } catch (error) {
-      thinking.textContent =
-        "I couldn't connect right now. " + error.message;
-
-    } finally {
-      botIsSending = false;
-      botInput.disabled = false;
-      botSend.disabled = false;
-      botInput.focus();
-    }
-  }
-
-  botSend.addEventListener("click", () => {
-    sendBotMessage(botInput.value);
-  });
-
-  botInput.addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      sendBotMessage(botInput.value);
-    }
-  });
-
-  $$("[data-bot-prompt]").forEach(button => {
-    button.addEventListener("click", () => {
-      sendBotMessage(button.dataset.botPrompt);
-    });
-  });
-
-  console.log("NEXAR BOT connected.");
-}
-
-/* =========================================
-   STARTUP — FIXED CLOSING BRACES
-========================================= */
-
-function initialize() {
-  loadChats();
-
-  if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  }
-
-  const savedUser = localStorage.getItem(USER_STORAGE);
-
-  if (savedUser) {
-    try {
-      currentUser = JSON.parse(savedUser);
-
-      if (currentUser) {
-        showDashboard();
-      } else {
-        showLanding();
-      }
-
-    } catch {
-      localStorage.removeItem(USER_STORAGE);
-      showLanding();
-    }
-
-  } else {
-    showLanding();
-  }
-
-  updateModeUI();
-  initializeNexarBot();
-
-  console.log("NEXAR AI initialized successfully.");
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initialize);
-} else {
-  initialize();
-}
