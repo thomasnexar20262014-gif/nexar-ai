@@ -862,3 +862,252 @@ try {
 } catch {
   localStorage.removeItem("nexar_demo_user");
 }
+
+/* =========================================
+   NEXAR AI — IMAGE STUDIO
+   Cloudflare Workers AI — FLUX.1 schnell
+========================================= */
+
+(() => {
+  const imageButton = document.getElementById("imageStudioButton");
+  const workspace = document.querySelector(".workspace-main");
+  const chatScroll = document.getElementById("chatScroll");
+  const composer = document.querySelector(".composer-area");
+  const agentPanel = document.getElementById("agentPanel");
+
+  if (!imageButton || !workspace || !chatScroll || !composer) return;
+
+  const imageCSS = document.createElement("style");
+  imageCSS.textContent = `
+    .nexar-image-studio {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 35px 22px;
+      color: #f5f7fb;
+    }
+    .nexar-image-inner {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .nexar-image-inner h1 {
+      font-size: clamp(27px, 5vw, 42px);
+      margin: 10px 0;
+      font-weight: 800;
+    }
+    .nexar-image-inner p {
+      color: #9aa5b4;
+      line-height: 1.6;
+    }
+    .nexar-image-prompt {
+      width: 100%;
+      min-height: 125px;
+      resize: vertical;
+      padding: 17px;
+      margin-top: 24px;
+      color: white;
+      background: #121824;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 14px;
+      font: inherit;
+      outline: none;
+    }
+    .nexar-image-prompt:focus {
+      border-color: #baff45;
+    }
+    .nexar-image-generate {
+      margin-top: 14px;
+      padding: 13px 22px;
+      border: 0;
+      border-radius: 10px;
+      color: #090b10;
+      background: #baff45;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .nexar-image-generate:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+    .nexar-image-status {
+      margin-top: 15px;
+      color: #baff45;
+      font-size: 13px;
+    }
+    .nexar-image-result {
+      display: none;
+      margin-top: 25px;
+      padding: 12px;
+      background: #121824;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 16px;
+    }
+    .nexar-image-result img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+    }
+    .nexar-image-download {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 11px 18px;
+      border-radius: 9px;
+      background: #baff45;
+      color: #090b10;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .nexar-image-examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 15px;
+    }
+    .nexar-image-examples button {
+      padding: 9px 12px;
+      color: #cbd3df;
+      background: #151c28;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 20px;
+      cursor: pointer;
+    }
+    @media(max-width:600px) {
+      .nexar-image-studio { padding: 22px 14px; }
+    }
+  `;
+  document.head.appendChild(imageCSS);
+
+  const panel = document.createElement("section");
+  panel.className = "nexar-image-studio";
+  panel.innerHTML = `
+    <div class="nexar-image-inner">
+      <div style="color:#baff45;font-size:12px;font-weight:800;letter-spacing:2px">
+        ✦ NEXAR CREATIVE STUDIO
+      </div>
+      <h1>Create anything.</h1>
+      <p>Turn your imagination into AI-generated artwork, logos,
+      gaming posters, thumbnails and wallpapers.</p>
+
+      <textarea class="nexar-image-prompt"
+        id="nexarImagePrompt"
+        maxlength="2048"
+        placeholder="Describe the image you want..."></textarea>
+
+      <div class="nexar-image-examples">
+        <button type="button" data-example="A futuristic luxury sports car in a rainy neon city at night, cinematic photography">Luxury car</button>
+        <button type="button" data-example="A premium futuristic technology company logo, infinity symbol, black background, neon green accents">AI logo</button>
+        <button type="button" data-example="A dramatic Need for Speed inspired street racing game thumbnail, rainy night, cinematic lights">Gaming thumbnail</button>
+        <button type="button" data-example="A beautiful futuristic city at sunset, ultra detailed digital artwork">Wallpaper</button>
+      </div>
+
+      <button class="nexar-image-generate" id="nexarGenerateImage" type="button">
+        ✨ Generate image
+      </button>
+
+      <div class="nexar-image-status" id="nexarImageStatus" aria-live="polite"></div>
+
+      <div class="nexar-image-result" id="nexarImageResult">
+        <img id="nexarGeneratedImage" alt="Your AI-generated image">
+        <a class="nexar-image-download" id="nexarImageDownload"
+          download="nexar-ai-image.jpg">↓ Download image</a>
+      </div>
+    </div>
+  `;
+
+  chatScroll.insertAdjacentElement("afterend", panel);
+
+  const promptInput = panel.querySelector("#nexarImagePrompt");
+  const generateButton = panel.querySelector("#nexarGenerateImage");
+  const status = panel.querySelector("#nexarImageStatus");
+  const result = panel.querySelector("#nexarImageResult");
+  const preview = panel.querySelector("#nexarGeneratedImage");
+  const download = panel.querySelector("#nexarImageDownload");
+
+  function showImageStudio() {
+    chatScroll.style.display = "none";
+    composer.style.display = "none";
+    if (agentPanel) agentPanel.style.display = "none";
+
+    panel.style.display = "block";
+    imageButton.classList.add("active");
+
+    const title = document.getElementById("modeTitle");
+    const subtitle = document.getElementById("modeSubtitle");
+    const icon = document.getElementById("modeIcon");
+
+    if (title) title.textContent = "Image Studio";
+    if (subtitle) subtitle.textContent = "Create with AI";
+    if (icon) icon.textContent = "▧";
+  }
+
+  function hideImageStudio() {
+    panel.style.display = "none";
+    chatScroll.style.display = "";
+    composer.style.display = "";
+    if (agentPanel) agentPanel.style.display = "";
+
+    imageButton.classList.remove("active");
+  }
+
+  imageButton.addEventListener("click", showImageStudio);
+
+  document.querySelectorAll(".sidebar-link").forEach(button => {
+    if (button !== imageButton) {
+      button.addEventListener("click", hideImageStudio);
+    }
+  });
+
+  panel.querySelectorAll("[data-example]").forEach(button => {
+    button.addEventListener("click", () => {
+      promptInput.value = button.dataset.example;
+      promptInput.focus();
+    });
+  });
+
+  generateButton.addEventListener("click", async () => {
+    const prompt = promptInput.value.trim();
+
+    if (!prompt) {
+      status.textContent = "Please describe the image first.";
+      return;
+    }
+
+    generateButton.disabled = true;
+    generateButton.textContent = "⏳ Creating your image...";
+    status.textContent = "NEXAR is creating your artwork. This may take a little while.";
+    result.style.display = "none";
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "generate_image",
+          prompt
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success || !data.image) {
+        throw new Error(data.error || "Image generation failed.");
+      }
+
+      preview.src = data.image;
+      download.href = data.image;
+      result.style.display = "block";
+      status.textContent = "✓ Your image is ready!";
+      result.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    } catch (error) {
+      console.error("NEXAR Image Studio:", error);
+      status.textContent = "Could not generate image: " + error.message;
+    } finally {
+      generateButton.disabled = false;
+      generateButton.textContent = "✨ Generate image";
+    }
+  });
+})();
