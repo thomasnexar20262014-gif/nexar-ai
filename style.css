@@ -1711,3 +1711,43 @@ a {
 #authModal .modal-backdrop {
   z-index: 1;
 }
+
+/* NEXAR AI — CHAT TEXT DIRECTION FIX */
+
+.chat-messages {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.message {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    width: 100%;
+}
+
+.message-body {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    writing-mode: horizontal-tb !important;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+.message-content {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    writing-mode: horizontal-tb !important;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+    text-align: left;
+}
+
+.message-content p {
+    display: block;
+    width: 100%;
+}
