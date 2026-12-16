@@ -1751,3 +1751,56 @@ a {
     display: block;
     width: 100%;
 }
+
+/* NEXAR AI — FINAL CHAT LAYOUT FIX */
+
+.message {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+}
+
+.message-body {
+    display: block !important;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    writing-mode: horizontal-tb !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+}
+
+.message-content {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    writing-mode: horizontal-tb !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    text-align: left !important;
+}
+
+.message-content p,
+.message-content li {
+    display: block !important;
+    width: auto !important;
+}
+
+/* THINKING LABEL FIX */
+
+.thinking-indicator {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 7px !important;
+}
+
+.thinking-indicator .thinking-label {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: auto !important;
+    white-space: nowrap !important;
+    display: inline-block !important;
+}
