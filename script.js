@@ -2118,16 +2118,147 @@ try {
   });
 
   // =====================================
-  // VIDEO STUDIO — honest availability
+  // VIDEO STUDIO — AGNES VIDEO 2.5 FLASH
   // =====================================
 
-  document.getElementById("generateVideoButton")?.addEventListener("click", () => {
-    const result = document.getElementById("videoResult");
+  const videoGenerateButton = document.getElementById("generateVideoButton");
+  const videoPromptInput = document.getElementById("videoPrompt");
+  const videoResultBox = document.getElementById("videoResult");
+  const videoDurationInput = document.getElementById("videoDuration");
+  const videoRatioInput = document.getElementById("videoRatio");
+  const videoStyleInput = document.getElementById("videoStyle");
 
-    if (result) {
-      result.textContent =
-        "The Video Studio dashboard is ready. Video generation still needs a compatible video-generation service. No paid API has been connected.";
+  const waitForVideoCheck = ms =>
+    new Promise(resolve => setTimeout(resolve, ms));
+
+  function showVideoMessage(message) {
+    if (!videoResultBox) return;
+    videoResultBox.replaceChildren();
+    const paragraph = document.createElement("p");
+    paragraph.textContent = message;
+    videoResultBox.appendChild(paragraph);
+  }
+
+  async function checkGeneratedVideo(videoId) {
+    const maxChecks = 60;
+
+    for (let check = 0; check < maxChecks; check++) {
+      await waitForVideoCheck(15000);
+
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "check_video",
+          videoId
+        })
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || data.success !== true) {
+        throw new Error(data.error || "Could not check video progress.");
+      }
+
+      const status = String(data.status || "processing").toLowerCase();
+      const progress = Number(data.progress);
+      const progressText = Number.isFinite(progress)
+        ? ` (${Math.max(0, Math.min(100, progress))}% )`
+        : "";
+
+      if (status === "completed") {
+        const videoUrl = String(data.videoUrl || "");
+
+        if (!videoUrl || !/^https:\/\//i.test(videoUrl)) {
+          throw new Error("Agnes marked the video complete but did not return a secure video link.");
+        }
+
+        videoResultBox.replaceChildren();
+        const message = document.createElement("p");
+        message.textContent = "Your video is ready!";
+        const video = document.createElement("video");
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        video.src = videoUrl;
+        video.style.width = "100%";
+        video.style.maxWidth = "760px";
+        video.style.borderRadius = "14px";
+        videoResultBox.append(message, video);
+
+        const link = document.createElement("a");
+        link.href = videoUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open video in a new tab";
+        link.style.display = "inline-block";
+        link.style.marginTop = "12px";
+        videoResultBox.appendChild(link);
+        return;
+      }
+
+      if (status === "failed") {
+        throw new Error(data.error || "The video generation failed. Please try a different prompt.");
+      }
+
+      showVideoMessage(`Your video is processing${progressText}. This can take several minutes. Please keep this page open.`);
     }
+
+    throw new Error("Video generation is taking longer than expected. Your task may still be processing; try again later.");
+  }
+
+  videoGenerateButton?.addEventListener("click", async () => {
+    const prompt = videoPromptInput?.value.trim() || "";
+
+    if (!prompt) {
+      showVideoMessage("Please describe the video you want first.");
+      videoPromptInput?.focus();
+      return;
+    }
+
+    const seconds = String(videoDurationInput?.value || "5");
+    const aspect_ratio = videoRatioInput?.value || "16:9";
+    const style = videoStyleInput?.value || "cinematic";
+    const styledPrompt = `${prompt}. Visual style: ${style}. Smooth natural motion, coherent scene, polished composition.`;
+
+    videoGenerateButton.disabled = true;
+    videoGenerateButton.textContent = "Submitting video…";
+    showVideoMessage("Sending your request to Agnes Video Flash…");
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "generate_video",
+          prompt: styledPrompt,
+          seconds,
+          aspect_ratio
+        })
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || data.success !== true || !data.videoId) {
+        throw new Error(data.error || "Could not start video generation.");
+      }
+
+      showVideoMessage("Your request is accepted. Video generation is starting…");
+
+      await checkGeneratedVideo(data.videoId);
+    } catch (error) {
+      showVideoMessage(error.message || "Something went wrong while creating the video.");
+    } finally {
+      videoGenerateButton.disabled = false;
+      videoGenerateButton.textContent = "✦ Generate video";
+    }
+  });
+
+  // The plus-menu shortcut opens the existing Video Studio dashboard.
+  document.getElementById("createVideoButton")?.addEventListener("click", () => {
+    document.getElementById("composerActionsMenu")?.classList.add("hidden");
+    document.getElementById("moreActionsButton")?.setAttribute("aria-expanded", "false");
+    document.querySelector('[data-dashboard-target="video"]')?.click();
   });
 
   // =====================================
