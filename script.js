@@ -833,6 +833,44 @@ fileInput?.addEventListener("change", async () => {
   }
 });
 
+// COMPOSER PLUS MENU
+const moreActionsButton = document.getElementById("moreActionsButton");
+const composerActionsMenu = document.getElementById("composerActionsMenu");
+
+moreActionsButton?.addEventListener("click", event => {
+  event.stopPropagation();
+  if (!composerActionsMenu) return;
+  const opening = composerActionsMenu.classList.contains("hidden");
+  composerActionsMenu.classList.toggle("hidden", !opening);
+  moreActionsButton.setAttribute("aria-expanded", String(opening));
+  if (!opening) {
+    toolsMenu?.classList.add("hidden");
+    toolsButton?.setAttribute("aria-expanded", "false");
+  }
+});
+
+document.addEventListener("click", event => {
+  if (
+    composerActionsMenu &&
+    moreActionsButton &&
+    !composerActionsMenu.contains(event.target) &&
+    !moreActionsButton.contains(event.target)
+  ) {
+    composerActionsMenu.classList.add("hidden");
+    moreActionsButton.setAttribute("aria-expanded", "false");
+  }
+});
+
+[attachButton, document.getElementById("imageAttachButton"),
+ document.getElementById("voiceInputButton"),
+ document.getElementById("speakReplyButton"),
+ document.getElementById("stopSpeakingButton")].forEach(button => {
+  button?.addEventListener("click", () => {
+    composerActionsMenu?.classList.add("hidden");
+    moreActionsButton?.setAttribute("aria-expanded", "false");
+  });
+});
+
 // TOOLS MENU
 toolsButton?.addEventListener("click", () => {
   if (!toolsMenu) return;
