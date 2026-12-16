@@ -428,51 +428,64 @@
 
             <div class="composer-tools">
 
-              <button type="button" class="icon-button" id="attachButton" title="Upload documents" aria-label="Upload documents">📎</button>
-
-              <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.md,.csv,.json,.pdf,.docx,.html,.xml,.log,.xlsx,.pptx">
-
-              <button type="button" class="icon-button image-upload-button" id="imageAttachButton" title="Upload images" aria-label="Upload images">▧</button>
-
-              <input type="file" id="imageInput" class="hidden" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif">
-
-              <button type="button" class="icon-button" id="voiceInputButton" title="Voice input" aria-label="Start voice input">🎙</button>
-
-              <button type="button" class="icon-button" id="speakReplyButton" title="Speak latest reply" aria-label="Speak latest reply">🔊</button>
-
-              <button type="button" class="icon-button" id="stopSpeakingButton" title="Stop speaking" aria-label="Stop speaking">⏹</button>
-
-              <button type="button" class="tool-button" id="toolsButton">
-                ✧ Tools <span>⌄</span>
+              <button type="button" class="composer-plus-button" id="moreActionsButton"
+                aria-label="Open attachments and tools" aria-expanded="false" aria-controls="composerActionsMenu">
+                <span aria-hidden="true">＋</span>
               </button>
 
-              <div class="tools-menu hidden" id="toolsMenu">
+              <div class="composer-actions-menu hidden" id="composerActionsMenu" role="menu" aria-label="More actions">
 
-                <button type="button" id="webSearchButton">
-                  <span>⌕</span>
-                  <span>Web search</span>
-                  <span class="tool-state" id="webSearchState">OFF</span>
+                <div class="composer-menu-heading">ADD TO YOUR MESSAGE</div>
+
+                <button type="button" class="composer-action-item" id="attachButton" role="menuitem" title="Upload documents">
+                  <span class="composer-action-icon">📎</span>
+                  <span class="composer-action-copy"><strong>Upload files</strong><small>PDF, documents and more</small></span>
+                </button>
+                <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.md,.csv,.json,.pdf,.docx,.html,.xml,.log,.xlsx,.pptx">
+
+                <button type="button" class="composer-action-item" id="imageAttachButton" role="menuitem" title="Upload images">
+                  <span class="composer-action-icon">▧</span>
+                  <span class="composer-action-copy"><strong>Add images</strong><small>Attach photos and pictures</small></span>
+                </button>
+                <input type="file" id="imageInput" class="hidden" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif">
+
+                <div class="composer-menu-divider"></div>
+                <div class="composer-menu-heading">VOICE</div>
+
+                <button type="button" class="composer-action-item" id="voiceInputButton" role="menuitem" title="Voice input">
+                  <span class="composer-action-icon">🎙</span>
+                  <span class="composer-action-copy"><strong>Voice input</strong><small>Speak your message</small></span>
                 </button>
 
-                <button type="button" data-tool="writing">
-                  <span>✎</span> Writing
+                <button type="button" class="composer-action-item" id="speakReplyButton" role="menuitem" title="Speak latest reply">
+                  <span class="composer-action-icon">🔊</span>
+                  <span class="composer-action-copy"><strong>Read response aloud</strong><small>Listen to the latest answer</small></span>
                 </button>
 
-                <button type="button" data-tool="coding">
-                  <span>⌘</span> Coding
+                <button type="button" class="composer-action-item" id="stopSpeakingButton" role="menuitem" title="Stop speaking">
+                  <span class="composer-action-icon">⏹</span>
+                  <span class="composer-action-copy"><strong>Stop speaking</strong><small>Stop audio playback</small></span>
                 </button>
 
-                <button type="button" data-tool="research">
-                  <span>◈</span> Research
+                <div class="composer-menu-divider"></div>
+                <button type="button" class="composer-action-item composer-tools-launch" id="toolsButton" aria-expanded="false">
+                  <span class="composer-action-icon">✧</span>
+                  <span class="composer-action-copy"><strong>Tools</strong><small>Web search, writing, coding and research</small></span>
+                  <span class="composer-action-chevron">›</span>
                 </button>
 
-                <button type="button" data-tool="agent">
-                  <span>◉</span> Agent tools
-                </button>
+                <div class="tools-menu hidden" id="toolsMenu">
+                  <button type="button" id="webSearchButton">
+                    <span>⌕</span><span>Web search</span><span class="tool-state" id="webSearchState">OFF</span>
+                  </button>
+                  <button type="button" data-tool="writing"><span>✎</span> Writing</button>
+                  <button type="button" data-tool="coding"><span>⌘</span> Coding</button>
+                  <button type="button" data-tool="research"><span>◈</span> Research</button>
+                  <button type="button" data-tool="agent"><span>◉</span> Agent tools</button>
+                </div>
 
               </div>
             </div>
-
             <textarea id="messageInput" rows="1" placeholder="Message NEXAR AI..." aria-label="Write your message"></textarea>
 
             <div class="composer-bottom">
