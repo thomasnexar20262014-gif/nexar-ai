@@ -1,7 +1,6 @@
-
 /* =========================================
    NEXAR AI — MAIN SCRIPT
-   Animated thinking indicator + live responses
+   Fixed horizontal messages + thinking indicator
    ========================================= */
 
 const API_URL = "https://nexar-ai-backend.thomasnexar2026-2014.workers.dev/";
@@ -296,23 +295,54 @@ function enhanceCodeBlocks(container) {
   });
 }
 
-// MESSAGES
-function addMessage(content, sender) {
+// =========================================
+// FIXED MESSAGE STRUCTURE
+// Avatar + flexible body + message content
+// =========================================
+
+function createMessageElement(sender, extraClass = "") {
   const element = document.createElement("div");
-  element.className = "message " + sender;
+  element.className = `message ${sender} ${extraClass}`.trim();
+
+  const avatar = document.createElement("div");
+  avatar.className = "message-avatar";
+  avatar.textContent = sender === "assistant" ? "∞" : "U";
+  avatar.setAttribute(
+    "aria-label",
+    sender === "assistant" ? "NEXAR AI" : "You"
+  );
+
+  const body = document.createElement("div");
+  body.className = "message-body";
+
+  const name = document.createElement("div");
+  name.className = "message-name";
+  name.textContent = sender === "assistant" ? "NEXAR AI" : "You";
+
+  const content = document.createElement("div");
+  content.className = "message-content";
+
+  body.append(name, content);
+  element.append(avatar, body);
+
+  return { element, content };
+}
+
+function addMessage(content, sender) {
+  const message = createMessageElement(sender);
 
   if (sender === "assistant") {
-    renderAssistantContent(element, content);
+    renderAssistantContent(message.content, content);
   } else {
-    element.textContent = content || "";
+    message.content.textContent = content || "";
   }
 
   if (welcomeScreen) welcomeScreen.classList.add("hidden");
 
-  chatMessages.appendChild(element);
+  chatMessages.appendChild(message.element);
   chatMessages.scrollTop = chatMessages.scrollHeight;
 
-  return element;
+  return message.element;
 }
 
 function showWelcome() {
@@ -324,15 +354,16 @@ function showWelcome() {
   if (welcomeScreen) welcomeScreen.classList.remove("hidden");
 }
 
+// =========================================
 // ANIMATED THINKING INDICATOR
+// =========================================
+
 function showThinkingIndicator() {
-  const element = document.createElement("div");
+  const message = createMessageElement("assistant", "thinking-message");
 
-  element.className = "message assistant thinking-message";
-
-  element.innerHTML = `
+  message.content.innerHTML = `
     <div class="thinking-indicator">
-      <span class="thinking-sparkle">✦</span>
+      <span class="thinking-sparkle" aria-hidden="true">✦</span>
       <span class="thinking-label">Thinking</span>
       <span class="thinking-dots" aria-label="NEXAR AI is thinking">
         <i></i><i></i><i></i>
@@ -342,10 +373,10 @@ function showThinkingIndicator() {
 
   if (welcomeScreen) welcomeScreen.classList.add("hidden");
 
-  chatMessages.appendChild(element);
+  chatMessages.appendChild(message.element);
   chatMessages.scrollTop = chatMessages.scrollHeight;
 
-  return element;
+  return message.element;
 }
 
 // CHAT MANAGEMENT
@@ -576,13 +607,14 @@ async function sendMessage(userText) {
           reply += result.content;
 
           if (!output) {
-            output = document.createElement("div");
-            output.className = "message assistant";
+            const message = createMessageElement("assistant");
+            output = message.element;
+            output._nexarContent = message.content;
 
             thinking.replaceWith(output);
           }
 
-          renderAssistantContent(output, reply, true);
+          renderAssistantContent(output._nexarContent, reply, true);
           chatMessages.scrollTop = chatMessages.scrollHeight;
         }
 
@@ -600,13 +632,15 @@ async function sendMessage(userText) {
       reply += result.content;
 
       if (result.content && !output) {
-        output = document.createElement("div");
-        output.className = "message assistant";
+        const message = createMessageElement("assistant");
+        output = message.element;
+        output._nexarContent = message.content;
+
         thinking.replaceWith(output);
       }
 
       if (output && result.content) {
-        renderAssistantContent(output, reply, true);
+        renderAssistantContent(output._nexarContent, reply, true);
       }
     }
 
@@ -615,12 +649,14 @@ async function sendMessage(userText) {
     }
 
     if (!output) {
-      output = document.createElement("div");
-      output.className = "message assistant";
+      const message = createMessageElement("assistant");
+      output = message.element;
+      output._nexarContent = message.content;
+
       thinking.replaceWith(output);
     }
 
-    renderAssistantContent(output, reply, false);
+    renderAssistantContent(output._nexarContent, reply, false);
 
     chatMessages.scrollTop = chatMessages.scrollHeight;
 
@@ -638,8 +674,13 @@ async function sendMessage(userText) {
     console.error("NEXAR AI error:", error);
 
     thinking.classList.remove("thinking-message");
-    thinking.textContent =
-      "Sorry! I couldn't connect to NEXAR AI. " + error.message;
+
+    const thinkingContent = thinking.querySelector(".message-content");
+
+    if (thinkingContent) {
+      thinkingContent.textContent =
+        "Sorry! I couldn't connect to NEXAR AI. " + error.message;
+    }
 
   } finally {
     isSending = false;
@@ -863,6 +904,113 @@ try {
   localStorage.removeItem("nexar_demo_user");
 }
 
+// =========================================
+// NEXAR CHAT LAYOUT SAFETY FIX
+// Horizontal message layout + thinking dots
+// =========================================
+
+(() => {
+  const style = document.createElement("style");
+  style.id = "nexar-chat-layout-fix";
+
+  style.textContent = `
+    #chatMessages .message {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 13px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    #chatMessages .message-avatar {
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #chatMessages .message-body {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    #chatMessages .message-content {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    #chatMessages .message-content pre {
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    #chatMessages .thinking-indicator {
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      width: auto;
+      white-space: nowrap;
+    }
+
+    #chatMessages .thinking-indicator .thinking-sparkle,
+    #chatMessages .thinking-indicator .thinking-label {
+      display: inline-block;
+      flex: 0 0 auto;
+      width: auto;
+      height: auto;
+      line-height: 1.4;
+    }
+
+    #chatMessages .thinking-indicator .thinking-dots {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 4px;
+      width: auto;
+      height: auto;
+    }
+
+    #chatMessages .thinking-indicator .thinking-dots i {
+      display: block;
+      flex: 0 0 5px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--green, #baff45);
+      animation: nexar-thinking-dot 1.2s infinite ease-in-out;
+    }
+
+    #chatMessages .thinking-indicator .thinking-dots i:nth-child(2) {
+      animation-delay: .15s;
+    }
+
+    #chatMessages .thinking-indicator .thinking-dots i:nth-child(3) {
+      animation-delay: .3s;
+    }
+
+    @keyframes nexar-thinking-dot {
+      0%, 60%, 100% {
+        opacity: .35;
+        transform: translateY(0);
+      }
+
+      30% {
+        opacity: 1;
+        transform: translateY(-4px);
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+})();
 
 /* =========================================
    NEXAR AI — IMAGE STUDIO UPGRADE
@@ -1669,4 +1817,3 @@ try {
 
   console.log("NEXAR Voice Mode initialized.");
 })();
-
