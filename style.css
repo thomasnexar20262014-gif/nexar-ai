@@ -1165,3 +1165,34 @@ body.app-open #appPage {
     transition-duration: .01ms !important;
   }
 }
+
+/* NEXAR AI — EMERGENCY BLANK SCREEN FIX */
+
+html,
+body {
+  min-height: 100%;
+  background: #090b10 !important;
+  color: #ffffff;
+}
+
+#landingPage {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+#appPage:not(.active) {
+  display: none;
+}
+
+#appPage.active {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.dashboard-view.active {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
