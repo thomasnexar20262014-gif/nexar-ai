@@ -450,9 +450,9 @@
                 <input type="file" id="imageInput" class="hidden" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif">
 
                 <div class="composer-menu-divider"></div>
-                <button type="button" class="composer-action-item" id="createVideoButton" role="menuitem" disabled title="Video generation is being set up">
+                <button type="button" class="composer-action-item" id="createVideoButton" role="menuitem" title="Open Video Studio">
                   <span class="composer-action-icon">🎬</span>
-                  <span class="composer-action-copy"><strong>Create video</strong><small>Video generation · Coming soon</small></span>
+                  <span class="composer-action-copy"><strong>Create video</strong><small>Open Video Studio</small></span>
                 </button>
 
                 <div class="composer-menu-divider"></div>
@@ -560,10 +560,12 @@
               <div>
                 <label for="videoDuration">Duration</label>
                 <select id="videoDuration">
-                  <option value="5">5 seconds</option>
+                  <option value="4">4 seconds</option>
+                  <option value="5" selected>5 seconds</option>
+                  <option value="6">6 seconds</option>
+                  <option value="8">8 seconds</option>
                   <option value="10">10 seconds</option>
-                  <option value="15">15 seconds</option>
-                  <option value="30">30 seconds</option>
+                  <option value="12">12 seconds</option>
                 </select>
               </div>
 
