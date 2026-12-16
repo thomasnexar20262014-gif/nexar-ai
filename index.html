@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090b10">
-  <meta name="description" content="NEXAR AI — Your intelligent AI workspace and autonomous assistant.">
+  <meta name="description" content="NEXAR AI — Your intelligent AI workspace and creative platform.">
   <title>NEXAR AI — Intelligence Without Limits</title>
 
   <link rel="stylesheet" href="style.css">
@@ -25,10 +25,9 @@
 
 <body>
 
-  <!-- LANDING PAGE WRAPPER -->
+  <!-- LANDING PAGE -->
   <main id="landingPage">
 
-    <!-- NAVIGATION -->
     <nav class="navbar">
       <a href="#" class="brand" id="homeLink">
         <span class="brand-symbol">∞</span>
@@ -41,7 +40,6 @@
       </div>
     </nav>
 
-    <!-- HERO -->
     <section class="hero">
       <div class="hero-glow"></div>
 
@@ -81,16 +79,15 @@
         <div class="hero-core"><span>∞</span></div>
         <div class="floating-tag tag-one">AI CHAT</div>
         <div class="floating-tag tag-two">NEXAR BOT</div>
-        <div class="floating-tag tag-three">AGENT MODE</div>
+        <div class="floating-tag tag-three">AI STUDIO</div>
       </div>
     </section>
 
-    <!-- FEATURES -->
     <section class="features-section" id="features">
       <div class="section-heading">
         <div class="eyebrow">YOUR AI TOOLKIT</div>
         <h2>More than just a chatbot.</h2>
-        <p>A smarter workspace built for ideas, creativity and productivity.</p>
+        <p>A complete workspace for creativity and productivity.</p>
       </div>
 
       <div class="feature-grid">
@@ -98,52 +95,62 @@
         <article class="feature-card">
           <div class="feature-icon">✳</div>
           <h3>AI Assistant</h3>
-          <p>Ask questions, learn new things, brainstorm and solve problems.</p>
+          <p>Ask questions, learn, brainstorm and solve problems.</p>
         </article>
 
         <article class="feature-card feature-highlight">
           <div class="feature-icon bot-infinity-icon">∞</div>
           <h3>NEXAR BOT</h3>
-          <p>A bold, witty AI personality with direct answers and a little attitude.</p>
+          <p>A bold, witty AI personality with direct answers.</p>
           <span class="feature-label">NEW EXPERIENCE</span>
         </article>
 
         <article class="feature-card">
           <div class="feature-icon">◉</div>
           <h3>Agent Mode</h3>
-          <p>Give tasks to your AI agent and let it work with connected tools.</p>
+          <p>Give tasks to your AI agent.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon">▧</div>
+          <h3>Image Studio</h3>
+          <p>Generate creative images from your ideas.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon">🎬</div>
+          <h3>Video Studio</h3>
+          <p>Explore AI video creation.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon">🎙</div>
+          <h3>Audio Studio</h3>
+          <p>Convert text into speech and explore audio tools.</p>
         </article>
 
         <article class="feature-card">
           <div class="feature-icon">⌘</div>
-          <h3>Code Assistant</h3>
-          <p>Understand code, build projects and debug your ideas.</p>
-        </article>
-
-        <article class="feature-card">
-          <div class="feature-icon">✧</div>
-          <h3>Creative Studio</h3>
-          <p>Explore concepts, stories, scripts and creative possibilities.</p>
+          <h3>Code Studio</h3>
+          <p>Write, understand and debug code.</p>
         </article>
 
         <article class="feature-card">
           <div class="feature-icon">▤</div>
-          <h3>File & Image Assistant</h3>
-          <p>Upload documents and images to discuss and analyze with AI.</p>
+          <h3>Document Studio</h3>
+          <p>Work with documents and files.</p>
         </article>
 
       </div>
     </section>
 
-    <!-- NEXAR BOT INTRO -->
     <section class="bot-intro">
       <div class="bot-intro-content">
         <div class="eyebrow">MEET YOUR AI AGENT</div>
         <h2>Not your ordinary bot.<br><span class="gradient-text">Meet NEXAR BOT.</span></h2>
         <p>
           Quick-thinking, witty and confident. NEXAR BOT is designed
-          to answer questions, use connected tools and help you get
-          things done.
+          to answer questions and help you get things done.
         </p>
         <button class="btn btn-primary btn-large" data-open-auth="signup">
           Meet NEXAR BOT ↗
@@ -171,7 +178,6 @@
       </div>
     </section>
 
-    <!-- CREATOR -->
     <section class="creator-section">
       <div class="eyebrow">THE PEOPLE BEHIND THE VISION</div>
       <h2>Built with ambition.</h2>
@@ -182,13 +188,14 @@
           <h3>Nexar Studios</h3>
           <p>Creating ideas. Building possibilities.</p>
           <a href="https://www.youtube.com/@JISSTZ" target="_blank" rel="noopener noreferrer">
-            YouTube: @JISSTZ • 598 subscribers ↗
+            YouTube: @JISSTZ ↗
           </a>
         </div>
       </div>
     </section>
 
   </main>
+
 
   <!-- AUTH MODAL -->
   <div class="modal hidden" id="authModal">
@@ -218,12 +225,14 @@
           Don't have an account?
           <button type="button" id="switchAuthMode">Sign up</button>
         </p>
+
         <p id="authError" class="form-error"></p>
       </form>
     </div>
   </div>
 
-  <!-- WORKSPACE -->
+
+  <!-- MAIN WORKSPACE -->
   <main id="appPage" class="app-page hidden">
 
     <!-- SIDEBAR -->
@@ -241,13 +250,12 @@
         <span>＋</span> New conversation
       </button>
 
-      <div class="sidebar-label">WORKSPACE</div>
+      <div class="sidebar-label">AI WORKSPACE</div>
 
       <button class="sidebar-link active" data-mode="assistant">
         <span>◈</span> AI Assistant
       </button>
 
-      <!-- NEXAR BOT: INFINITY ICON -->
       <button class="sidebar-link bot-sidebar-link" data-mode="bot">
         <span>∞</span> NEXAR BOT
         <span class="new-tag">NEW</span>
@@ -258,20 +266,44 @@
         <span class="new-tag">BETA</span>
       </button>
 
+      <div class="sidebar-label">CREATIVE STUDIOS</div>
+
       <button class="sidebar-link" data-mode="image" id="imageStudioButton">
         <span>▧</span> Image Studio
       </button>
 
-      <button class="sidebar-link" data-prompt="Help me create something creative. Give me interesting ideas and a practical plan.">
-        <span>✳</span> Creative studio
+      <button class="sidebar-link" data-dashboard-target="video">
+        <span>🎬</span> Video Studio
       </button>
 
-      <button class="sidebar-link" data-prompt="Act as my coding assistant. Help me understand, write and debug code.">
-        <span>⌘</span> Code assistant
+      <button class="sidebar-link" data-dashboard-target="audio">
+        <span>🎙</span> Audio Studio
       </button>
 
-      <button class="sidebar-link" data-prompt="Help me research and understand this topic clearly: ">
-        <span>⌕</span> Explore & learn
+      <button class="sidebar-link" data-dashboard-target="music">
+        <span>♫</span> Music Studio
+      </button>
+
+      <div class="sidebar-label">TOOLS</div>
+
+      <button class="sidebar-link" data-dashboard-target="url-converter">
+        <span>⇩</span> URL to MP4
+      </button>
+
+      <button class="sidebar-link" data-dashboard-target="documents">
+        <span>▤</span> Document Studio
+      </button>
+
+      <button class="sidebar-link" data-dashboard-target="code">
+        <span>⌘</span> Code Studio
+      </button>
+
+      <button class="sidebar-link" data-dashboard-target="writing">
+        <span>✎</span> Writing Studio
+      </button>
+
+      <button class="sidebar-link" data-dashboard-target="translator">
+        <span>文</span> Translator
       </button>
 
       <div class="sidebar-label history-heading">
@@ -299,7 +331,8 @@
 
     </aside>
 
-    <!-- MAIN CHAT -->
+
+    <!-- WORKSPACE CONTENT -->
     <section class="workspace-main">
 
       <header class="workspace-topbar">
@@ -319,142 +352,496 @@
         </div>
       </header>
 
-      <!-- CHAT AREA -->
-      <div class="chat-scroll" id="chatScroll">
 
-        <div class="welcome-screen" id="welcomeScreen">
-          <div class="welcome-symbol" id="welcomeSymbol">∞</div>
-          <div class="eyebrow" id="welcomeEyebrow">WELCOME TO NEXAR</div>
-          <h1 id="welcomeTitle">What are we<br><span class="gradient-text">thinking today?</span></h1>
-          <p id="welcomeDescription">
-            Ask a question, explore an idea or start building something amazing.
+      <!-- DASHBOARD: AI CHAT -->
+      <div class="dashboard-view active" id="chatDashboard">
+
+        <div class="chat-scroll" id="chatScroll">
+
+          <div class="welcome-screen" id="welcomeScreen">
+            <div class="welcome-symbol" id="welcomeSymbol">∞</div>
+            <div class="eyebrow" id="welcomeEyebrow">WELCOME TO NEXAR</div>
+            <h1 id="welcomeTitle">What are we<br><span class="gradient-text">thinking today?</span></h1>
+            <p id="welcomeDescription">
+              Ask a question, explore an idea or start building something amazing.
+            </p>
+
+            <div class="suggestion-grid" id="suggestionGrid">
+
+              <button class="suggestion-card" data-suggestion="Give me 5 creative business ideas I could start.">
+                <span>✧</span>
+                <strong>Generate ideas</strong>
+                <small>Find your next big idea</small>
+              </button>
+
+              <button class="suggestion-card" data-suggestion="Teach me something interesting in a simple way.">
+                <span>⌕</span>
+                <strong>Learn something</strong>
+                <small>Discover a new topic</small>
+              </button>
+
+              <button class="suggestion-card" data-suggestion="Help me build a modern website step by step.">
+                <span>⌘</span>
+                <strong>Build a project</strong>
+                <small>Turn ideas into reality</small>
+              </button>
+
+              <button class="suggestion-card" data-suggestion="Tell me a funny joke that is actually good.">
+                <span>⚡</span>
+                <strong>Surprise me</strong>
+                <small>Let's have some fun</small>
+              </button>
+
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chatMessages"></div>
+
+        </div>
+
+
+        <!-- AGENT ACTIVITY -->
+        <div class="agent-panel hidden" id="agentPanel">
+          <div class="agent-panel-header">
+            <span>◉</span>
+            <strong>NEXAR AGENT</strong>
+            <span class="agent-status" id="agentStatus">READY</span>
+          </div>
+
+          <div class="agent-activity" id="agentActivity">
+            Your agent activity will appear here.
+          </div>
+
+          <div class="agent-permissions-note">
+            Agent actions use connected tools and permissions.
+            Important actions require your approval.
+          </div>
+        </div>
+
+
+        <!-- CHAT COMPOSER -->
+        <div class="composer-area">
+
+          <div class="attachment-status hidden" id="attachmentStatus"></div>
+
+          <form class="chat-composer" id="chatForm">
+
+            <div class="composer-tools">
+
+              <button type="button" class="icon-button" id="attachButton" title="Upload documents" aria-label="Upload documents">📎</button>
+
+              <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.md,.csv,.json,.pdf,.docx,.html,.xml,.log,.xlsx,.pptx">
+
+              <button type="button" class="icon-button image-upload-button" id="imageAttachButton" title="Upload images" aria-label="Upload images">▧</button>
+
+              <input type="file" id="imageInput" class="hidden" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif">
+
+              <button type="button" class="icon-button" id="voiceInputButton" title="Voice input" aria-label="Start voice input">🎙</button>
+
+              <button type="button" class="icon-button" id="speakReplyButton" title="Speak latest reply" aria-label="Speak latest reply">🔊</button>
+
+              <button type="button" class="icon-button" id="stopSpeakingButton" title="Stop speaking" aria-label="Stop speaking">⏹</button>
+
+              <button type="button" class="tool-button" id="toolsButton">
+                ✧ Tools <span>⌄</span>
+              </button>
+
+              <div class="tools-menu hidden" id="toolsMenu">
+
+                <button type="button" id="webSearchButton">
+                  <span>⌕</span>
+                  <span>Web search</span>
+                  <span class="tool-state" id="webSearchState">OFF</span>
+                </button>
+
+                <button type="button" data-tool="writing">
+                  <span>✎</span> Writing
+                </button>
+
+                <button type="button" data-tool="coding">
+                  <span>⌘</span> Coding
+                </button>
+
+                <button type="button" data-tool="research">
+                  <span>◈</span> Research
+                </button>
+
+                <button type="button" data-tool="agent">
+                  <span>◉</span> Agent tools
+                </button>
+
+              </div>
+            </div>
+
+            <textarea id="messageInput" rows="1" placeholder="Message NEXAR AI..." aria-label="Write your message"></textarea>
+
+            <div class="composer-bottom">
+              <div class="composer-hint">
+                <span>↵</span> Enter to send · Shift + Enter for new line
+              </div>
+
+              <button type="submit" class="send-button" id="sendButton" aria-label="Send message">
+                ↑
+              </button>
+            </div>
+
+          </form>
+
+          <p class="disclaimer">
+            NEXAR AI can make mistakes. Check important information.
           </p>
 
-          <div class="suggestion-grid" id="suggestionGrid">
-            <button class="suggestion-card" data-suggestion="Give me 5 creative business ideas I could start.">
-              <span>✧</span>
-              <strong>Generate ideas</strong>
-              <small>Find your next big idea</small>
+        </div>
+      </div>
+
+
+      <!-- DASHBOARD: IMAGE STUDIO -->
+      <section class="dashboard-view hidden" id="imageDashboard">
+        <div class="studio-dashboard">
+          <div class="eyebrow">NEXAR CREATIVE LAB</div>
+          <h1>Image <span class="gradient-text">Studio</span></h1>
+          <p>Create images from your imagination.</p>
+
+          <div class="studio-placeholder">
+            <div class="studio-placeholder-icon">▧</div>
+            <h2>Image creation workspace</h2>
+            <p>Your existing Image Studio will be connected here.</p>
+            <button class="btn btn-primary" data-open-image-studio>
+              Open Image Studio
+            </button>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- DASHBOARD: VIDEO STUDIO -->
+      <section class="dashboard-view hidden" id="videoDashboard">
+        <div class="studio-dashboard">
+          <div class="eyebrow">NEXAR CREATIVE LAB</div>
+          <h1>Video <span class="gradient-text">Studio</span></h1>
+          <p>Turn ideas into videos.</p>
+
+          <div class="studio-workspace">
+
+            <label for="videoPrompt">Describe the video you want</label>
+            <textarea id="videoPrompt" rows="5" placeholder="Example: A futuristic sports car driving through a neon city at night..."></textarea>
+
+            <div class="studio-options">
+              <div>
+                <label for="videoStyle">Video style</label>
+                <select id="videoStyle">
+                  <option value="cinematic">Cinematic</option>
+                  <option value="realistic">Realistic</option>
+                  <option value="animation">Animation</option>
+                  <option value="anime">Anime</option>
+                  <option value="commercial">Advertisement</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="videoDuration">Duration</label>
+                <select id="videoDuration">
+                  <option value="5">5 seconds</option>
+                  <option value="10">10 seconds</option>
+                  <option value="15">15 seconds</option>
+                  <option value="30">30 seconds</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="videoRatio">Aspect ratio</label>
+                <select id="videoRatio">
+                  <option value="16:9">16:9 Landscape</option>
+                  <option value="9:16">9:16 Portrait</option>
+                  <option value="1:1">1:1 Square</option>
+                </select>
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-large" id="generateVideoButton">
+              ✦ Generate video
             </button>
 
-            <button class="suggestion-card" data-suggestion="Teach me something interesting in a simple way.">
-              <span>⌕</span>
-              <strong>Learn something</strong>
-              <small>Discover a new topic</small>
+            <div class="studio-result" id="videoResult">
+              <span>🎬</span>
+              <p>Your generated video will appear here.</p>
+            </div>
+
+            <p class="studio-note">
+              Video generation requires a supported AI video provider.
+            </p>
+
+          </div>
+        </div>
+      </section>
+
+
+      <!-- DASHBOARD: AUDIO STUDIO -->
+      <section class="dashboard-view hidden" id="audioDashboard">
+        <div class="studio-dashboard">
+          <div class="eyebrow">NEXAR AUDIO LAB</div>
+          <h1>Audio <span class="gradient-text">Studio</span></h1>
+          <p>Turn words into speech.</p>
+
+          <div class="studio-workspace">
+
+            <label for="speechText">Enter your text</label>
+            <textarea id="speechText" rows="6" placeholder="Type something you want NEXAR AI to speak..."></textarea>
+
+            <div class="studio-options">
+              <div>
+                <label for="speechVoice">Voice</label>
+                <select id="speechVoice">
+                  <option value="default">Default voice</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="speechRate">Speaking speed</label>
+                <select id="speechRate">
+                  <option value="0.75">Slow</option>
+                  <option value="1" selected>Normal</option>
+                  <option value="1.25">Fast</option>
+                  <option value="1.5">Very fast</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="studio-actions">
+              <button class="btn btn-primary" id="generateSpeechButton">
+                🔊 Speak text
+              </button>
+              <button class="btn btn-outline" id="stopSpeechButton">
+                Stop
+              </button>
+            </div>
+
+            <div class="studio-result" id="speechResult">
+              <span>🎙</span>
+              <p>Your speech controls will appear here.</p>
+            </div>
+
+            <p class="studio-note">
+              This studio will use available browser speech features first.
+            </p>
+
+          </div>
+        </div>
+      </section>
+
+
+      <!-- DASHBOARD: MUSIC STUDIO -->
+      <section class="dashboard-view hidden" id="musicDashboard">
+        <div class="studio-dashboard">
+          <div class="eyebrow">NEXAR CREATIVE LAB</div>
+          <h1>Music <span class="gradient-text">Studio</span></h1>
+          <p>Explore original music and sound creation.</p>
+
+          <div class="studio-workspace">
+            <label for="musicPrompt">Describe your music</label>
+            <textarea id="musicPrompt" rows="5" placeholder="Example: Energetic electronic racing music with cinematic drums..."></textarea>
+
+            <div class="studio-options">
+              <div>
+                <label for="musicGenre">Genre</label>
+                <select id="musicGenre">
+                  <option value="electronic">Electronic</option>
+                  <option value="cinematic">Cinematic</option>
+                  <option value="ambient">Ambient</option>
+                  <option value="rock">Rock</option>
+                  <option value="lofi">Lo-fi</option>
+                </select>
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-large" id="generateMusicButton">
+              ♫ Create music
             </button>
 
-            <button class="suggestion-card" data-suggestion="Help me build a modern website step by step.">
+            <div class="studio-result" id="musicResult">
+              <span>♫</span>
+              <p>Your music will appear here when a generator is connected.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- DASHBOARD: URL TO MP4 -->
+      <section class="dashboard-view hidden" id="urlConverterDashboard">
+        <div class="studio-dashboard">
+          <div class="eyebrow">NEXAR MEDIA TOOLS</div>
+          <h1>URL to <span class="gradient-text">MP4</span></h1>
+          <p>Work with video links and supported media files.</p>
+
+          <div class="studio-workspace">
+
+            <label for="videoUrlInput">Video URL</label>
+            <input type="url" id="videoUrlInput" placeholder="https://example.com/video">
+
+            <div class="studio-options">
+              <div>
+                <label for="videoFormat">Output format</label>
+                <select id="videoFormat">
+                  <option value="mp4">MP4</option>
+                </select>
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-large" id="convertUrlButton">
+              ↓ Convert to MP4
+            </button>
+
+            <div class="studio-result" id="urlConverterResult">
+              <span>⇩</span>
+              <p>Your converted video will appear here.</p>
+            </div>
+
+            <p class="studio-note">
+              Only use direct media links or services that permit downloading.
+              This tool will not bypass DRM, access controls or platform restrictions.
+            </p>
+
+          </div>
+        </div>
+      </section>
+
+
+      <!-- DASHBOARD: DOCUMENT STUDIO -->
+      <section class="dashboard-view hidden" id="documentsDashboard">
+        <div class="studio-dashboard">
+          <div class="eyebrow">NEXAR PRODUCTIVITY LAB</div>
+          <h1>Document <span class="gradient-text">Studio</span></h1>
+          <p>Manage, read and understand your documents.</p>
+
+          <div class="studio-workspace">
+            <label for="documentInput">Choose a document</label>
+            <input type="file" id="documentInput" accept=".pdf,.docx,.txt,.md,.csv,.json">
+
+            <div class="studio-actions">
+              <button class="btn btn-primary" id="readDocumentButton">
+                Read document
+              </button>
+              <button class="btn btn-outline" id="summarizeDocumentButton">
+                Summarize
+              </button>
+            </div>
+
+            <div class="studio-result" id="documentResult">
+              <span>▤</span>
+              <p>Your document content will appear here.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- DASHBOARD: CODE STUDIO -->
+      <section class="dashboard-view hidden" id="codeDashboard">
+        <div class="studio-dashboard">
+          <div class="eyebrow">NEXAR DEVELOPER LAB</div>
+          <h1>Code <span class="gradient-text">Studio</span></h1>
+          <p>Build, understand and improve your code.</p>
+
+          <div class="studio-workspace">
+            <label for="codeLanguage">Programming language</label>
+            <select id="codeLanguage">
+              <option value="javascript">JavaScript</option>
+              <option value="html">HTML</option>
+              <option value="css">CSS</option>
+              <option value="python">Python</option>
+              <option value="java">Java</option>
+              <option value="cpp">C++</option>
+            </select>
+
+            <label for="codePrompt">What do you want to build?</label>
+            <textarea id="codePrompt" rows="5" placeholder="Describe your coding project or paste code you want help with..."></textarea>
+
+            <button class="btn btn-primary btn-large" id="generateCodeButton">
+              ⌘ Generate code
+            </button>
+
+            <div class="studio-result" id="codeResult">
               <span>⌘</span>
-              <strong>Build a project</strong>
-              <small>Turn ideas into reality</small>
-            </button>
-
-            <button class="suggestion-card" data-suggestion="Tell me a funny joke that is actually good.">
-              <span>⚡</span>
-              <strong>Surprise me</strong>
-              <small>Let's have some fun</small>
-            </button>
-          </div>
-        </div>
-
-        <div class="chat-messages" id="chatMessages"></div>
-
-      </div>
-
-      <!-- AGENT ACTIVITY PANEL -->
-      <div class="agent-panel hidden" id="agentPanel">
-        <div class="agent-panel-header">
-          <span>◉</span>
-          <strong>NEXAR AGENT</strong>
-          <span class="agent-status" id="agentStatus">READY</span>
-        </div>
-
-        <div class="agent-activity" id="agentActivity">
-          Your agent activity will appear here.
-        </div>
-
-        <div class="agent-permissions-note">
-          Agent actions use connected tools and permissions. Important actions
-          require your approval.
-        </div>
-      </div>
-
-      <!-- COMPOSER -->
-      <div class="composer-area">
-
-        <div class="attachment-status hidden" id="attachmentStatus"></div>
-
-        <form class="chat-composer" id="chatForm">
-
-          <div class="composer-tools">
-
-            <button type="button" class="icon-button" id="attachButton" title="Upload documents" aria-label="Upload documents">📎</button>
-
-            <input type="file" id="fileInput" class="hidden" multiple accept=".txt,.md,.csv,.json,.pdf,.docx,.html,.xml,.log,.xlsx,.pptx">
-
-            <button type="button" class="icon-button image-upload-button" id="imageAttachButton" title="Upload images" aria-label="Upload images">▧</button>
-
-            <input type="file" id="imageInput" class="hidden" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif">
-
-            <button type="button" class="icon-button" id="voiceInputButton" title="Voice input" aria-label="Start voice input">🎙</button>
-
-            <button type="button" class="icon-button" id="speakReplyButton" title="Speak latest reply" aria-label="Speak latest reply">🔊</button>
-
-            <button type="button" class="icon-button" id="stopSpeakingButton" title="Stop speaking" aria-label="Stop speaking">⏹</button>
-
-            <button type="button" class="tool-button" id="toolsButton">
-              ✧ Tools <span>⌄</span>
-            </button>
-
-            <div class="tools-menu hidden" id="toolsMenu">
-
-              <button type="button" id="webSearchButton">
-                <span>⌕</span>
-                <span>Web search</span>
-                <span class="tool-state" id="webSearchState">OFF</span>
-              </button>
-
-              <button type="button" data-tool="writing">
-                <span>✎</span> Writing
-              </button>
-
-              <button type="button" data-tool="coding">
-                <span>⌘</span> Coding
-              </button>
-
-              <button type="button" data-tool="research">
-                <span>◈</span> Research
-              </button>
-
-              <button type="button" data-tool="agent">
-                <span>◉</span> Agent tools
-              </button>
-
+              <p>Your code will appear here.</p>
             </div>
           </div>
+        </div>
+      </section>
 
-          <textarea id="messageInput" rows="1" placeholder="Message NEXAR AI..." aria-label="Write your message"></textarea>
 
-          <div class="composer-bottom">
-            <div class="composer-hint">
-              <span>↵</span> Enter to send · Shift + Enter for new line
-            </div>
+      <!-- DASHBOARD: WRITING STUDIO -->
+      <section class="dashboard-view hidden" id="writingDashboard">
+        <div class="studio-dashboard">
+          <div class="eyebrow">NEXAR PRODUCTIVITY LAB</div>
+          <h1>Writing <span class="gradient-text">Studio</span></h1>
+          <p>Create, rewrite and improve your writing.</p>
 
-            <button type="submit" class="send-button" id="sendButton" aria-label="Send message">
-              ↑
+          <div class="studio-workspace">
+            <label for="writingPrompt">What would you like to write?</label>
+            <textarea id="writingPrompt" rows="6" placeholder="Describe your email, article, story or other writing task..."></textarea>
+
+            <label for="writingStyle">Writing style</label>
+            <select id="writingStyle">
+              <option value="professional">Professional</option>
+              <option value="friendly">Friendly</option>
+              <option value="creative">Creative</option>
+              <option value="simple">Simple</option>
+              <option value="formal">Formal</option>
+            </select>
+
+            <button class="btn btn-primary btn-large" id="generateWritingButton">
+              ✎ Create writing
             </button>
+
+            <div class="studio-result" id="writingResult">
+              <span>✎</span>
+              <p>Your writing will appear here.</p>
+            </div>
           </div>
+        </div>
+      </section>
 
-        </form>
 
-        <p class="disclaimer">
-          NEXAR AI can make mistakes. Check important information.
-        </p>
+      <!-- DASHBOARD: TRANSLATOR -->
+      <section class="dashboard-view hidden" id="translatorDashboard">
+        <div class="studio-dashboard">
+          <div class="eyebrow">NEXAR LANGUAGE LAB</div>
+          <h1>AI <span class="gradient-text">Translator</span></h1>
+          <p>Translate text between languages.</p>
 
-      </div>
+          <div class="studio-workspace">
+            <label for="translateInput">Text to translate</label>
+            <textarea id="translateInput" rows="5" placeholder="Enter text here..."></textarea>
+
+            <label for="translateLanguage">Translate into</label>
+            <select id="translateLanguage">
+              <option value="English">English</option>
+              <option value="Malayalam">Malayalam</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Tamil">Tamil</option>
+              <option value="Spanish">Spanish</option>
+              <option value="French">French</option>
+              <option value="German">German</option>
+              <option value="Japanese">Japanese</option>
+              <option value="Arabic">Arabic</option>
+            </select>
+
+            <button class="btn btn-primary btn-large" id="translateButton">
+              文 Translate
+            </button>
+
+            <div class="studio-result" id="translationResult">
+              <span>文</span>
+              <p>Your translation will appear here.</p>
+            </div>
+          </div>
+        </div>
+      </section>
 
     </section>
   </main>
+
 
   <script src="script.js"></script>
 </body>
