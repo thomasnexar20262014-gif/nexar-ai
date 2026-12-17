@@ -208,25 +208,19 @@
       <p id="authDescription">Log in to your NEXAR workspace.</p>
 
       <form id="authForm">
-        <label for="authName" id="authNameLabel" class="hidden">Your name</label>
-        <input id="authName" type="text" placeholder="Your name" class="hidden">
+        <label for="authName" id="authNameLabel">Display name</label>
+        <input id="authName" type="text" placeholder="What should NEXAR call you?" maxlength="40" required>
 
-        <label for="authEmail">Email address</label>
-        <input id="authEmail" type="email" placeholder="you@example.com" required>
-
-        <label for="authPassword">Password</label>
-        <input id="authPassword" type="password" placeholder="Enter password" required>
-
-        <button type="submit" class="btn btn-primary btn-full" id="authSubmit">
-          Log in
-        </button>
-
-        <p class="auth-switch" id="authSwitchText">
-          Don't have an account?
-          <button type="button" id="switchAuthMode">Sign up</button>
+        <p class="auth-demo-notice" role="note">
+          Demo access only. Your display name is saved in this browser.
+          No account or password is created, and no payment is required.
         </p>
 
-        <p id="authError" class="form-error"></p>
+        <button type="submit" class="btn btn-primary btn-full" id="authSubmit">
+          Open workspace →
+        </button>
+
+        <p id="authError" class="form-error" aria-live="polite"></p>
       </form>
     </div>
   </div>
