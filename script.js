@@ -2128,37 +2128,6 @@ try {
   const videoRatioInput = document.getElementById("videoRatio");
   const videoStyleInput = document.getElementById("videoStyle");
 
-  // Read-only Replicate authentication check — does not generate a video.
-  const replicateTestButton = document.getElementById("replicateTestButton");
-  replicateTestButton?.addEventListener("click", async () => {
-    replicateTestButton.disabled = true;
-    replicateTestButton.textContent = "Checking connection…";
-    showVideoMessage("Checking Replicate authentication. No video will be generated.");
-
-    try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "replicate_connection_test" })
-      });
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok || data.success !== true || data.authenticated !== true) {
-        throw new Error(data.error || "Replicate connection could not be verified.");
-      }
-
-      showVideoMessage("Replicate connection successful. Authentication verified for " +
-        (data.owner || "minimax") + "/" + (data.model || "video-01") +
-        ". Video generation is still disabled for this test.");
-    } catch (error) {
-      showVideoMessage(error.message || "Replicate connection test failed.");
-    } finally {
-      replicateTestButton.disabled = false;
-      replicateTestButton.textContent = "Test Replicate connection";
-    }
-  });
-
-
   const waitForVideoCheck = ms =>
     new Promise(resolve => setTimeout(resolve, ms));
 
@@ -2201,7 +2170,7 @@ try {
         const videoUrl = String(data.videoUrl || "");
 
         if (!videoUrl || !/^https:\/\//i.test(videoUrl)) {
-          throw new Error("Agnes marked the video complete but did not return a secure video link.");
+          throw new Error("WaveSpeed completed the video but did not return a secure video link.");
         }
 
         videoResultBox.replaceChildren();
@@ -2254,7 +2223,7 @@ try {
 
     videoGenerateButton.disabled = true;
     videoGenerateButton.textContent = "Submitting video…";
-    showVideoMessage("Sending your request to Agnes Video Flash…");
+    showVideoMessage("Sending your request to WaveSpeedAI Wan 2.2. This request may use account credits.");
 
     try {
       const response = await fetch(API_URL, {
@@ -2263,8 +2232,8 @@ try {
         body: JSON.stringify({
           action: "generate_video",
           prompt: styledPrompt,
-          seconds,
-          aspect_ratio
+          duration: Number(seconds),
+          size: aspect_ratio === "9:16" ? "480*832" : "832*480"
         })
       });
 
