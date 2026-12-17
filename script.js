@@ -2308,7 +2308,10 @@ try {
         ]);
         const ffmpeg = new FFmpeg();
         const coreBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+        const ffmpegBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm";
         await ffmpeg.load({
+          // FFmpeg's own worker must be a same-origin/blob URL on GitHub Pages.
+          classWorkerURL: await toBlobURL(ffmpegBase + "/worker.js", "text/javascript"),
           coreURL: await toBlobURL(coreBase + "/ffmpeg-core.js", "text/javascript"),
           wasmURL: await toBlobURL(coreBase + "/ffmpeg-core.wasm", "application/wasm")
         });
