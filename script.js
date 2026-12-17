@@ -2197,8 +2197,8 @@ try {
         return;
       }
 
-      if (status === "failed") {
-        throw new Error(data.error || "The video generation failed. Please try a different prompt.");
+      if (["failed", "cancelled", "timeout", "deleted"].includes(status)) {
+        throw new Error(data.error || `WaveSpeed video task ended with status: ${status}.`);
       }
 
       showVideoMessage(`Your video is processing${progressText}. This can take several minutes. Please keep this page open.`);
