@@ -2290,6 +2290,7 @@ try {
     let ffmpegInstance = null;
     let ffmpegLoadPromise = null;
     let activeObjectUrl = null;
+    let activeProgressUpdate = null;
     const MAX_INPUT_BYTES = 50 * 1024 * 1024;
 
     function showConverterMessage(message) {
@@ -2336,6 +2337,12 @@ try {
           coreURL: await toBlobURL(coreBase + "/ffmpeg-core.js", "text/javascript"),
           wasmURL: await toBlobURL(coreBase + "/ffmpeg-core.wasm", "application/wasm")
         });
+        // Keep one progress listener instead of stacking listeners on every conversion.
+        ffmpeg.on("progress", ({ progress }) => {
+          if (typeof activeProgressUpdate === "function" && Number.isFinite(progress)) {
+            activeProgressUpdate(Math.max(0, Math.min(99, Math.round(progress * 100))));
+          }
+        });
         ffmpegInstance = ffmpeg;
         return ffmpeg;
       })();
@@ -2376,16 +2383,44 @@ try {
         if (declaredSize > MAX_INPUT_BYTES) throw new Error("This file is larger than the 50 MB limit.");
         const contentType = (response.headers.get("content-type") || "").toLowerCase();
         if (contentType.includes("text/html")) {
-          throw new Error("That link opens a webpage, not a direct media file. Paste a direct .mp4, .webm, .mov, .mp3, .wav or similar media URL.");
+          throw new Error("That link opens a webpage, not a direct media-file URL.");
         }
 
-        const mediaBuffer = await response.arrayBuffer();
-        if (!mediaBuffer.byteLength) throw new Error("The media URL returned an empty file.");
-        if (mediaBuffer.byteLength > MAX_INPUT_BYTES) throw new Error("This file is larger than the 50 MB limit.");
+        // Enforce the size limit while streaming, including when Content-Length is absent.
+        if (!response.body) throw new Error("This browser could not read the media response.");
+        const reader = response.body.getReader();
+        const chunks = [];
+        let receivedBytes = 0;
+        while (true) {
+          const { done, value: chunk } = await reader.read();
+          if (done) break;
+          receivedBytes += chunk.byteLength;
+          if (receivedBytes > MAX_INPUT_BYTES) {
+            await reader.cancel();
+            throw new Error("This file is larger than the 50 MB limit.");
+          }
+          chunks.push(chunk);
+        }
+        if (!receivedBytes) throw new Error("The media URL returned an empty file.");
+        const mediaBuffer = new Uint8Array(receivedBytes);
+        let bufferOffset = 0;
+        for (const chunk of chunks) {
+          mediaBuffer.set(chunk, bufferOffset);
+          bufferOffset += chunk.byteLength;
+        }
 
-        const pathPart = decodeURIComponent(mediaUrl.pathname.split("/").pop() || "");
-        const foundExtension = (pathPart.match(/\.([a-z0-9]{2,5})$/i) || [])[1];
-        const inputExtension = foundExtension ? foundExtension.toLowerCase() : "media";
+        const pathPart = mediaUrl.pathname.split("/").pop() || "";
+        const foundExtension = (pathPart.match(/\\.([a-z0-9]{2,5})$/i) || [])[1];
+        const mimeExtensions = {
+          "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov",
+          "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav",
+          "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/flac": "flac"
+        };
+        const inputExtension = (foundExtension || mimeExtensions[contentType.split(";")[0]] || "").toLowerCase();
+        const supportedExtensions = ["mp4", "webm", "mov", "m4v", "mp3", "wav", "m4a", "aac", "ogg", "flac", "mkv", "avi"];
+        if (!supportedExtensions.includes(inputExtension)) {
+          throw new Error("Unsupported media type. Use a direct MP4, WebM, MOV, MP3, WAV, M4A, AAC, OGG, FLAC, MKV or AVI link.");
+        }
         const inputName = "nexar_input." + inputExtension;
         const outputName = "nexar_converted." + outputFormat;
 
@@ -2393,12 +2428,9 @@ try {
         showConverterMessage("Preparing your media file…");
         await ffmpeg.writeFile(inputName, new Uint8Array(mediaBuffer));
 
-        ffmpeg.on("progress", ({ progress }) => {
-          if (Number.isFinite(progress)) {
-            const percent = Math.max(0, Math.min(99, Math.round(progress * 100)));
-            showConverterMessage("Converting in your browser… " + percent + "%");
-          }
-        });
+        activeProgressUpdate = percent => {
+          showConverterMessage("Converting in your browser… " + percent + "%");
+        };
 
         showConverterMessage("Converting to " + outputFormat.toUpperCase() + "…");
         if (outputFormat === "mp3") {
@@ -2428,6 +2460,7 @@ try {
           : "";
         showConverterMessage(message + corsHint + " Try a permitted direct media URL under 50 MB.");
       } finally {
+        activeProgressUpdate = null;
         convertButton.disabled = false;
         convertButton.textContent = "↓ Convert media";
       }
