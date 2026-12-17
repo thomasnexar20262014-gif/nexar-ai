@@ -2355,6 +2355,9 @@ try {
       showConverterMessage("Connecting to the media URL…");
 
       try {
+        // Download FFmpeg while the source media is downloading, reducing total wait time.
+        const ffmpegReady = loadFfmpeg();
+        ffmpegReady.catch(() => {});
         const response = await fetch(mediaUrl.href, { method: "GET", mode: "cors" });
         if (!response.ok) throw new Error("The media server returned HTTP " + response.status + ".");
         const declaredSize = Number(response.headers.get("content-length") || 0);
@@ -2402,7 +2405,7 @@ try {
         const inputName = "nexar_input." + inputExtension;
         const outputName = "nexar_converted." + outputFormat;
 
-        const ffmpeg = await loadFfmpeg();
+        const ffmpeg = await ffmpegReady;
         showConverterMessage("Preparing your media file…");
         await ffmpeg.writeFile(inputName, new Uint8Array(mediaBuffer));
 
