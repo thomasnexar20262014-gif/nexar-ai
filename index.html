@@ -683,41 +683,43 @@
       </section>
 
 
-      <!-- DASHBOARD: URL TO MP4 -->
+      <!-- DASHBOARD: URL TO MP4 / MP3 CONVERTER -->
       <section class="dashboard-view hidden" id="urlConverterDashboard">
         <div class="studio-dashboard">
           <div class="eyebrow">NEXAR MEDIA TOOLS</div>
-          <h1>URL to <span class="gradient-text">MP4</span></h1>
-          <p>Work with video links and supported media files.</p>
+          <h1>URL to <span class="gradient-text">MP4 / MP3</span></h1>
+          <p>Convert a supported direct video or audio file link in your browser.</p>
 
           <div class="studio-workspace">
-
-            <label for="videoUrlInput">Video URL</label>
-            <input type="url" id="videoUrlInput" placeholder="https://example.com/video">
+            <label for="videoUrlInput">Direct media URL</label>
+            <input type="url" id="videoUrlInput" placeholder="https://example.com/media.mp4" autocomplete="url">
 
             <div class="studio-options">
               <div>
-                <label for="videoFormat">Output format</label>
+                <label for="videoFormat">Convert to</label>
                 <select id="videoFormat">
-                  <option value="mp4">MP4</option>
+                  <option value="mp4">MP4 — Video</option>
+                  <option value="mp3">MP3 — Audio only</option>
                 </select>
               </div>
             </div>
 
-            <button class="btn btn-primary btn-large" id="convertUrlButton">
-              ↓ Convert to MP4
+            <button class="btn btn-primary btn-large" id="convertUrlButton" type="button">
+              ↓ Convert media
             </button>
 
-            <div class="studio-result" id="urlConverterResult">
+            <div class="studio-result" id="urlConverterResult" aria-live="polite">
               <span>⇩</span>
-              <p>Your converted video will appear here.</p>
+              <p>Your converted file will appear here.</p>
             </div>
 
             <p class="studio-note">
-              Only use direct media links or services that permit downloading.
-              This tool will not bypass DRM, access controls or platform restrictions.
+              Runs in your browser using FFmpeg WebAssembly. The first conversion downloads
+              about 31 MB of converter files. Use direct media-file URLs that allow access
+              from this website (CORS). Streaming pages and protected links are not supported.
+              Only convert media you own or have permission to use. Files are processed locally
+              in your browser; a maximum input size of 50 MB is allowed.
             </p>
-
           </div>
         </div>
       </section>
