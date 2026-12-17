@@ -1891,7 +1891,7 @@ try {
     video: ["Video Studio", "AI video creation", "▶"],
     audio: ["Audio Studio", "Text-to-speech tools", "♫"],
     music: ["Music Studio", "Explore music creation", "♫"],
-    "url-converter": ["URL to MP4", "Work with permitted media links", "↗"],
+    "url-converter": ["URL Converter", "Convert direct media links to MP4 or MP3", "⇩"],
     documents: ["Document Studio", "Read and understand documents", "▤"],
     code: ["Code Studio", "Build and understand code", "</>"],
     writing: ["Writing Studio", "Create and improve writing", "✎"],
@@ -2275,39 +2275,164 @@ try {
   });
 
   // =====================================
-  // URL TO MP4 — safe download guidance
+  // URL CONVERTER — local MP4 / MP3 conversion
+  // Uses FFmpeg WebAssembly in the visitor's browser.
+  // Direct media URLs must allow CORS access.
   // =====================================
 
-  document.getElementById("convertUrlButton")?.addEventListener("click", () => {
+  (() => {
+    const convertButton = document.getElementById("convertUrlButton");
     const input = document.getElementById("videoUrlInput");
+    const formatSelect = document.getElementById("videoFormat");
     const result = document.getElementById("urlConverterResult");
+    if (!convertButton || !input || !formatSelect || !result) return;
 
-    if (!input || !result) return;
+    let ffmpegInstance = null;
+    let ffmpegLoadPromise = null;
+    let activeObjectUrl = null;
+    const MAX_INPUT_BYTES = 50 * 1024 * 1024;
 
-    const value = input.value.trim();
-
-    if (!value) {
-      result.textContent = "Please enter a media URL.";
-      return;
+    function showConverterMessage(message) {
+      result.replaceChildren();
+      const paragraph = document.createElement("p");
+      paragraph.textContent = message;
+      result.appendChild(paragraph);
     }
 
-    let url;
-
-    try {
-      url = new URL(value);
-    } catch {
-      result.textContent = "Please enter a valid URL.";
-      return;
+    function safeInputUrl(value) {
+      let url;
+      try {
+        url = new URL(value);
+      } catch {
+        throw new Error("Enter a valid direct media URL.");
+      }
+      if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+        throw new Error("Only public HTTP or HTTPS media links are supported.");
+      }
+      const host = url.hostname.toLowerCase();
+      const privateHost =
+        host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+        /^127\./.test(host) || /^10\./.test(host) ||
+        /^192\.168\./.test(host) ||
+        /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host) ||
+        host === "0.0.0.0" || host === "::1";
+      if (privateHost) throw new Error("Local network addresses cannot be used.");
+      return url;
     }
 
-    if (!["https:", "http:"].includes(url.protocol)) {
-      result.textContent = "Only HTTP and HTTPS links are supported.";
-      return;
+    async function loadFfmpeg() {
+      if (ffmpegInstance) return ffmpegInstance;
+      if (ffmpegLoadPromise) return ffmpegLoadPromise;
+
+      ffmpegLoadPromise = (async () => {
+        showConverterMessage("Loading the free browser converter (about 31 MB). This happens only when you first convert.");
+        const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+          import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js"),
+          import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js")
+        ]);
+        const ffmpeg = new FFmpeg();
+        const coreBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+        await ffmpeg.load({
+          coreURL: await toBlobURL(coreBase + "/ffmpeg-core.js", "text/javascript"),
+          wasmURL: await toBlobURL(coreBase + "/ffmpeg-core.wasm", "application/wasm")
+        });
+        ffmpegInstance = ffmpeg;
+        return ffmpeg;
+      })();
+
+      try {
+        return await ffmpegLoadPromise;
+      } catch (error) {
+        ffmpegLoadPromise = null;
+        throw new Error("The converter could not load. Check your connection and try again. " + (error?.message || ""));
+      }
     }
 
-    result.textContent =
-      "This tool does not download or convert videos from arbitrary websites. Use a direct media-file link only when the owner permits downloading. A conversion service has not been connected yet.";
-  });
+    convertButton.addEventListener("click", async () => {
+      const value = input.value.trim();
+      const outputFormat = formatSelect.value === "mp3" ? "mp3" : "mp4";
+      if (!value) {
+        showConverterMessage("Paste a direct media-file URL first.");
+        input.focus();
+        return;
+      }
+
+      let mediaUrl;
+      try {
+        mediaUrl = safeInputUrl(value);
+      } catch (error) {
+        showConverterMessage(error.message);
+        return;
+      }
+
+      convertButton.disabled = true;
+      convertButton.textContent = "Preparing converter…";
+      showConverterMessage("Connecting to the media URL…");
+
+      try {
+        const response = await fetch(mediaUrl.href, { method: "GET", mode: "cors" });
+        if (!response.ok) throw new Error("The media server returned HTTP " + response.status + ".");
+        const declaredSize = Number(response.headers.get("content-length") || 0);
+        if (declaredSize > MAX_INPUT_BYTES) throw new Error("This file is larger than the 50 MB limit.");
+        const contentType = (response.headers.get("content-type") || "").toLowerCase();
+        if (contentType.includes("text/html")) {
+          throw new Error("That link opens a webpage, not a direct media file. Paste a direct .mp4, .webm, .mov, .mp3, .wav or similar media URL.");
+        }
+
+        const mediaBuffer = await response.arrayBuffer();
+        if (!mediaBuffer.byteLength) throw new Error("The media URL returned an empty file.");
+        if (mediaBuffer.byteLength > MAX_INPUT_BYTES) throw new Error("This file is larger than the 50 MB limit.");
+
+        const pathPart = decodeURIComponent(mediaUrl.pathname.split("/").pop() || "");
+        const foundExtension = (pathPart.match(/\.([a-z0-9]{2,5})$/i) || [])[1];
+        const inputExtension = foundExtension ? foundExtension.toLowerCase() : "media";
+        const inputName = "nexar_input." + inputExtension;
+        const outputName = "nexar_converted." + outputFormat;
+
+        const ffmpeg = await loadFfmpeg();
+        showConverterMessage("Preparing your media file…");
+        await ffmpeg.writeFile(inputName, new Uint8Array(mediaBuffer));
+
+        ffmpeg.on("progress", ({ progress }) => {
+          if (Number.isFinite(progress)) {
+            const percent = Math.max(0, Math.min(99, Math.round(progress * 100)));
+            showConverterMessage("Converting in your browser… " + percent + "%");
+          }
+        });
+
+        showConverterMessage("Converting to " + outputFormat.toUpperCase() + "…");
+        if (outputFormat === "mp3") {
+          await ffmpeg.exec(["-i", inputName, "-vn", "-map", "0:a:0", "-c:a", "libmp3lame", "-b:a", "192k", outputName]);
+        } else {
+          await ffmpeg.exec(["-i", inputName, "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "27", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", outputName]);
+        }
+
+        const outputData = await ffmpeg.readFile(outputName);
+        const outputBlob = new Blob([outputData], { type: outputFormat === "mp3" ? "audio/mpeg" : "video/mp4" });
+        if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+        activeObjectUrl = URL.createObjectURL(outputBlob);
+
+        result.replaceChildren();
+        const done = document.createElement("p");
+        done.textContent = "Conversion complete! Your " + outputFormat.toUpperCase() + " file is ready.";
+        const download = document.createElement("a");
+        download.href = activeObjectUrl;
+        download.download = outputName;
+        download.textContent = "↓ Download " + outputName;
+        download.className = "converter-download-link";
+        result.append(done, download);
+      } catch (error) {
+        const message = error?.message || "Conversion failed.";
+        const corsHint = /failed to fetch|networkerror|cors/i.test(message)
+          ? " The source server may block browser access (CORS), or the link may not be a direct media file."
+          : "";
+        showConverterMessage(message + corsHint + " Try a permitted direct media URL under 50 MB.");
+      } finally {
+        convertButton.disabled = false;
+        convertButton.textContent = "↓ Convert media";
+      }
+    });
+  })();
 
   // =====================================
   // DOCUMENT STUDIO
