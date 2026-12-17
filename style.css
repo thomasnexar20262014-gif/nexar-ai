@@ -2145,3 +2145,16 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 }
 #urlConverterResult .converter-download-link:hover { filter:brightness(1.06); }
 #convertUrlButton:disabled { opacity:.65; cursor:wait; }
+
+
+/* Honest local-demo access notice */
+.auth-demo-notice {
+  margin: 8px 0 16px;
+  padding: 11px 12px;
+  color: #b8c4cf;
+  background: rgba(186,255,69,.06);
+  border: 1px solid rgba(186,255,69,.18);
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.55;
+}
