@@ -94,46 +94,21 @@ function saveChats() {
 }
 
 // AUTHENTICATION
-function openAuth(mode = "login") {
+function openAuth() {
   if (!authModal) return;
-
-  authMode = mode;
   if (authError) authError.textContent = "";
 
-  if ($("auth-title")) {
-    $("auth-title").textContent =
-      mode === "signup" ? "Create your account." : "Welcome back.";
-  }
-
+  if ($("auth-title")) $("auth-title").textContent = "Welcome to NEXAR AI";
   if ($("auth-description")) {
-    $("auth-description").textContent =
-      mode === "signup"
-        ? "Start your journey with NEXAR AI."
-        : "Enter your details to continue.";
+    $("auth-description").textContent = "Enter a display name to open your demo workspace.";
   }
-
-  if ($("auth-submit")) {
-    $("auth-submit").textContent =
-      mode === "signup" ? "Create account →" : "Continue →";
-  }
-
-  if ($("name-label")) {
-    $("name-label").style.display =
-      mode === "signup" ? "block" : "none";
-  }
-
+  if ($("auth-submit")) $("auth-submit").textContent = "Open workspace →";
   if (authName) {
-    authName.style.display =
-      mode === "signup" ? "block" : "none";
-    authName.required = mode === "signup";
+    authName.style.display = "block";
+    authName.required = true;
   }
-
-  if ($("auth-switch")) {
-    $("auth-switch").innerHTML =
-      mode === "signup"
-        ? 'Already have an account? <button type="button" data-open-auth="login">Log in</button>'
-        : 'New here? <button type="button" data-open-auth="signup">Create an account</button>';
-  }
+  if ($("name-label")) $("name-label").style.display = "block";
+  $("auth-switch")?.classList.add("hidden");
 
   authModal.classList.remove("hidden");
 }
@@ -165,31 +140,21 @@ authModal?.addEventListener("click", event => {
 authForm?.addEventListener("submit", event => {
   event.preventDefault();
 
-  const email = authEmail.value.trim();
-  const password = authPassword.value;
-  const name = authName.value.trim();
-
-  if (!email || !password) {
-    if (authError) {
-      authError.textContent = "Please complete all required fields.";
-    }
+  const name = authName?.value.trim() || "";
+  if (!name) {
+    if (authError) authError.textContent = "Please enter a display name.";
+    authName?.focus();
     return;
   }
 
-  if (authMode === "signup" && !name) {
-    if (authError) authError.textContent = "Please enter your name.";
+  // This is intentionally a local demo profile, not real authentication.
+  const user = { name: name.slice(0, 40) };
+  try {
+    localStorage.setItem("nexar_demo_user", JSON.stringify(user));
+  } catch (error) {
+    if (authError) authError.textContent = "Your browser could not save the demo profile. Check storage settings.";
     return;
   }
-
-  const user = {
-    name: authMode === "signup"
-      ? name
-      : (name || email.split("@")[0]),
-    email
-  };
-
-  // Demo login only; this is not secure authentication.
-  localStorage.setItem("nexar_demo_user", JSON.stringify(user));
   showDashboard(user);
 });
 
