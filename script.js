@@ -486,34 +486,40 @@ if (historyHeading && !$("clear-history")) {
 $("clear-history")?.addEventListener("click", clearChatHistory);
 $("new-chat")?.addEventListener("click", createNewChat);
 
-// STREAM PROCESSOR
+// STREAM PROCESSOR — resilient Server-Sent Events parsing
 function processStreamEvent(eventText) {
-  const lines = eventText.split(/\r?\n/);
-
   let content = "";
   let finished = false;
+  let error = "";
 
-  for (const line of lines) {
-    if (!line.startsWith("data:")) continue;
+  const dataLines = eventText
+    .split(/\r?\n/)
+    .filter(line => line.startsWith("data:"))
+    .map(line => line.slice(5).replace(/^ /, ""));
 
-    const payload = line.slice(5).trim();
+  if (!dataLines.length) return { content, finished, error };
 
-    if (payload === "[DONE]") {
-      finished = true;
-      continue;
+  const payload = dataLines.join("\n").trim();
+  if (payload === "[DONE]") return { content, finished: true, error };
+
+  try {
+    const chunk = JSON.parse(payload);
+    if (chunk.error) {
+      error = typeof chunk.error === "string"
+        ? chunk.error
+        : (chunk.error.message || "The AI stream returned an error.");
     }
-
-    try {
-      const chunk = JSON.parse(payload);
-      const text = chunk.choices?.[0]?.delta?.content;
-
-      if (typeof text === "string") content += text;
-    } catch {
-      // Ignore incomplete or invalid SSE events.
+    const delta = chunk.choices?.[0]?.delta?.content;
+    if (typeof delta === "string") content = delta;
+    else if (Array.isArray(delta)) {
+      content = delta.map(part => typeof part === "string" ? part : (part.text || "")).join("");
     }
+    if (chunk.choices?.[0]?.finish_reason) finished = true;
+  } catch {
+    error = "NEXAR AI received an unreadable response from its AI service.";
   }
 
-  return { content, finished };
+  return { content, finished, error };
 }
 
 // SEND MESSAGE
@@ -548,6 +554,8 @@ async function sendMessage(userText) {
   if (sendButton) sendButton.disabled = true;
 
   const thinking = showThinkingIndicator();
+  let output = null;
+  let reply = "";
 
   const previousHistory = conversationHistory
     .slice(-16)
@@ -590,9 +598,7 @@ async function sendMessage(userText) {
     const decoder = new TextDecoder();
 
     let buffer = "";
-    let reply = "";
     let finished = false;
-    let output = null;
 
     while (!finished) {
       const { value, done } = await reader.read();
@@ -606,6 +612,8 @@ async function sendMessage(userText) {
 
       for (const event of events) {
         const result = processStreamEvent(event);
+
+        if (result.error) throw new Error(result.error);
 
         if (result.content) {
           reply += result.content;
@@ -633,6 +641,7 @@ async function sendMessage(userText) {
 
     if (buffer.trim()) {
       const result = processStreamEvent(buffer);
+      if (result.error) throw new Error(result.error);
       reply += result.content;
 
       if (result.content && !output) {
@@ -677,13 +686,14 @@ async function sendMessage(userText) {
   } catch (error) {
     console.error("NEXAR AI error:", error);
 
-    thinking.classList.remove("thinking-message");
-
-    const thinkingContent = thinking.querySelector(".message-content");
-
-    if (thinkingContent) {
-      thinkingContent.textContent =
-        "Sorry! I couldn't connect to NEXAR AI. " + error.message;
+    const visibleError = "NEXAR AI couldn't finish this response. " + (error?.message || "Please try again.");
+    if (output?._nexarContent) {
+      output._nexarContent.textContent = visibleError;
+      output.classList.add("message-error");
+    } else {
+      thinking.classList.remove("thinking-message");
+      const thinkingContent = thinking.querySelector(".message-content");
+      if (thinkingContent) thinkingContent.textContent = visibleError;
     }
 
   } finally {
