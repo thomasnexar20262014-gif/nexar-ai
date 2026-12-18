@@ -3044,15 +3044,22 @@ if (chatMessages) showWelcome();
     }
   });
 
+  let disconnectArmed = false;
   disconnectButton?.addEventListener("click", () => {
-    const approved = window.confirm(
-      "Disconnect Gmail from this browser? NEXAR AI will clear its local Gmail session and inbox previews. This does not revoke NEXAR AI in your Google Account settings."
-    );
-    if (!approved) return;
+    if (!disconnectArmed) {
+      disconnectArmed = true;
+      disconnectButton.textContent = "Confirm disconnect";
+      disconnectButton.setAttribute("aria-label", "Confirm disconnect Gmail");
+      setStatus("Tap “Confirm disconnect” to clear the Gmail session from this browser. No emails will be deleted.");
+      return;
+    }
+    disconnectArmed = false;
     sessionStorage.removeItem(SESSION_KEY);
     previewList.replaceChildren();
     gmailPopup?.close();
     gmailPopup = null;
+    disconnectButton.textContent = "Disconnect Gmail";
+    disconnectButton.removeAttribute("aria-label");
     setConnectionUi(false);
     setStatus("Gmail disconnected from this browser. To revoke Google access completely, remove NEXAR AI from your Google Account third-party connections.");
   });
