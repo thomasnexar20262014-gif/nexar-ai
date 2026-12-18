@@ -2423,17 +2423,77 @@ if (chatMessages) showWelcome();
   });
 
   // =====================================
-  // MUSIC STUDIO — honest availability
+  // LYRICS TO MUSIC — free external renderer
+  // Prepare a structured brief and open HeartMuLa.
+  // NEXAR does not claim to render audio itself.
   // =====================================
 
-  document.getElementById("generateMusicButton")?.addEventListener("click", () => {
+  (() => {
+    const lyricsInput = document.getElementById("musicLyrics");
+    const genreInput = document.getElementById("musicGenre");
+    const languageInput = document.getElementById("musicLanguage");
+    const moodInput = document.getElementById("musicMood");
+    const vocalInput = document.getElementById("musicVocal");
+    const generateButton = document.getElementById("generateMusicButton");
+    const copyButton = document.getElementById("copyMusicBriefButton");
     const result = document.getElementById("musicResult");
+    if (!lyricsInput || !generateButton || !copyButton || !result) return;
 
-    if (result) {
-      result.textContent =
-        "The Music Studio dashboard is ready. A music-generation service has not been connected yet.";
+    function buildMusicBrief() {
+      const lyrics = lyricsInput.value.trim();
+      if (!lyrics) return "";
+      return [
+        "Create a complete original song using the exact lyrics below.",
+        "Genre / style: " + genreInput.value + ".",
+        "Lyrics language: " + languageInput.value + ".",
+        "Mood: " + moodInput.value + ".",
+        "Vocal direction: " + vocalInput.value + ".",
+        "Create a memorable melody, suitable accompaniment, clear vocals, and a polished mix.",
+        "Keep the supplied lyrics unchanged unless a tiny adjustment is required for singing.",
+        "",
+        "LYRICS:",
+        lyrics
+      ].join("\n");
     }
-  });
+
+    async function copyBrief() {
+      const brief = buildMusicBrief();
+      if (!brief) {
+        result.textContent = "Please add your lyrics first.";
+        lyricsInput.focus();
+        return false;
+      }
+      try {
+        await navigator.clipboard.writeText(brief);
+        result.textContent = "Your lyrics and music style have been copied. Paste them into HeartMuLa to generate your song.";
+        return true;
+      } catch (error) {
+        result.textContent = "Clipboard access was blocked. Select and copy your lyrics manually, then paste them into HeartMuLa.";
+        return false;
+      }
+    }
+
+    copyButton.addEventListener("click", copyBrief);
+
+    generateButton.addEventListener("click", async () => {
+      const brief = buildMusicBrief();
+      if (!brief) {
+        result.textContent = "Please add your lyrics first.";
+        lyricsInput.focus();
+        return;
+      }
+      // Open synchronously from the click so popup blockers are less likely to block it.
+      const musicWindow = window.open("https://heartmula.com/", "_blank", "noopener,noreferrer");
+      const copied = await copyBrief();
+      if (!musicWindow) {
+        result.textContent = copied
+          ? "Your song brief is copied. Your browser blocked the new tab; use the Open HeartMuLa link below."
+          : "Your browser blocked the new tab. Copy your lyrics manually and use the Open HeartMuLa link below.";
+      } else if (copied) {
+        result.textContent = "Song brief copied! HeartMuLa opened in a new tab. Paste the brief into its song generator and create your track.";
+      }
+    });
+  })();
 
   // =====================================
   // URL CONVERTER — browser-based MP4 / MP3
