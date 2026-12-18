@@ -520,12 +520,19 @@ function processStreamEvent(eventText) {
         ? chunk.error
         : (chunk.error.message || "The AI stream returned an error.");
     }
-    const delta = chunk.choices?.[0]?.delta?.content;
-    if (typeof delta === "string") content = delta;
-    else if (Array.isArray(delta)) {
-      content = delta.map(part => typeof part === "string" ? part : (part.text || "")).join("");
+    // Accept common OpenAI-compatible streaming and non-streaming chunk shapes.
+    const delta = chunk.choices?.[0]?.delta?.content
+      ?? chunk.choices?.[0]?.message?.content
+      ?? chunk.output_text
+      ?? chunk.response;
+    if (typeof delta === "string") {
+      content = delta;
+    } else if (Array.isArray(delta)) {
+      content = delta.map(part =>
+        typeof part === "string" ? part : (typeof part?.text === "string" ? part.text : "")
+      ).join("");
     }
-    if (chunk.choices?.[0]?.finish_reason) finished = true;
+    if (chunk.choices?.[0]?.finish_reason || chunk.done === true) finished = true;
   } catch {
     error = "NEXAR AI received an unreadable response from its AI service.";
   }
