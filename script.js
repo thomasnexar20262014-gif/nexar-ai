@@ -2933,3 +2933,110 @@ if (chatMessages) showWelcome();
 
   syncControls();
 })();
+\n
+/* =========================================
+   NEXAR BOT — GMAIL READ-ONLY CONNECTION
+========================================= */
+(() => {
+  const API = API_URL.replace(/\\/$/, "");
+  const SESSION_KEY = "nexar_gmail_session_v1";
+  const connectButton = document.getElementById("gmailConnectButton");
+  const status = document.getElementById("gmailConnectStatus");
+  const previewList = document.getElementById("gmailPreviewList");
+  if (!connectButton || !status || !previewList) return;
+
+  function setStatus(message, isError = false) {
+    status.textContent = message;
+    status.style.color = isError ? "#ff8b8b" : "";
+  }
+
+  async function gmailRequest(action) {
+    const sessionToken = sessionStorage.getItem(SESSION_KEY);
+    if (!sessionToken) throw new Error("Connect Gmail to continue.");
+    const response = await fetch(API + "/gmail/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, sessionToken })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.error || "Gmail request failed.");
+    return result;
+  }
+
+  function renderMessages(messages) {
+    previewList.replaceChildren();
+    if (!messages.length) {
+      const empty = document.createElement("p");
+      empty.className = "gmail-connect-status";
+      empty.textContent = "Your inbox preview is empty.";
+      previewList.appendChild(empty);
+      return;
+    }
+    messages.forEach(message => {
+      const item = document.createElement("article");
+      item.className = "gmail-preview-item";
+      const subject = document.createElement("strong");
+      subject.textContent = message.subject || "(No subject)";
+      const from = document.createElement("small");
+      from.textContent = message.from || "Unknown sender";
+      const snippet = document.createElement("span");
+      snippet.textContent = message.snippet || "";
+      item.append(subject, from, snippet);
+      previewList.appendChild(item);
+    });
+  }
+
+  async function loadInbox() {
+    connectButton.disabled = true;
+    connectButton.textContent = "Loading inbox…";
+    try {
+      const result = await gmailRequest("messages");
+      renderMessages(result.messages || []);
+      setStatus("Gmail connected. Showing up to 10 inbox previews (read-only).");
+      connectButton.textContent = "Refresh inbox";
+    } catch (error) {
+      setStatus(error.message || "Could not load Gmail.", true);
+      connectButton.textContent = "Connect Gmail ↗";
+      if (/session expired|reconnect/i.test(error.message || "")) {
+        sessionStorage.removeItem(SESSION_KEY);
+      }
+    } finally {
+      connectButton.disabled = false;
+    }
+  }
+
+  async function checkConnection() {
+    try {
+      const result = await gmailRequest("status");
+      setStatus("Connected as " + result.email + ". Read-only access.");
+      connectButton.textContent = "Refresh inbox";
+      await loadInbox();
+    } catch {
+      setStatus("Not connected. Read-only access is requested.");
+    }
+  }
+
+  const hash = window.location.hash || "";
+  if (hash.startsWith("#gmail_session=")) {
+    const token = decodeURIComponent(hash.slice("#gmail_session=".length));
+    if (token && token.length < 200) {
+      sessionStorage.setItem(SESSION_KEY, token);
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      setStatus("Google connected. Loading your inbox…");
+    }
+  } else if (hash.startsWith("#gmail_error=")) {
+    const message = decodeURIComponent(hash.slice("#gmail_error=".length));
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    setStatus(message, true);
+  }
+
+  connectButton.addEventListener("click", async () => {
+    if (!sessionStorage.getItem(SESSION_KEY)) {
+      window.location.href = API + "/gmail/auth";
+      return;
+    }
+    await loadInbox();
+  });
+
+  if (sessionStorage.getItem(SESSION_KEY)) checkConnection();
+})();
