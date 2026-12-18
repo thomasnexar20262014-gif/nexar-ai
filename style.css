@@ -1366,6 +1366,22 @@ button:disabled { opacity: .48; cursor: not-allowed; }
   box-shadow:inset 0 1px 3px rgba(0,0,0,.28);
 }
 #authModal input:focus { border-color:rgba(186,255,69,.65) !important; box-shadow:0 0 0 3px rgba(186,255,69,.08); }
+
+#authModal .password-field { position:relative; width:100%; margin:0 0 8px; }
+#authModal .password-field input { margin:0; padding-right:54px; }
+#authModal .password-visibility {
+  position:absolute; top:50%; right:8px; transform:translateY(-50%);
+  display:grid; place-items:center; width:36px; height:36px;
+  color:#aeb9c5; background:transparent; border:0; border-radius:9px;
+  cursor:pointer; transition:color .18s ease, background .18s ease;
+}
+#authModal .password-visibility:hover { color:var(--green); background:rgba(186,255,69,.08); }
+#authModal .password-visibility:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+#authModal .password-visibility svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+#authModal .password-visibility .eye-closed { display:none; }
+#authModal .password-visibility.is-visible .eye-open { display:none; }
+#authModal .password-visibility.is-visible .eye-closed { display:block; }
+
 #authModal .auth-switch { color:var(--muted); text-align:center; font-size:13px; }
 #authModal .auth-switch button { color:var(--green); background:transparent; border:0; font-weight:800; }
 #authModal .modal-close {
