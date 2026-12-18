@@ -2037,6 +2037,11 @@ if (chatMessages) showWelcome();
       clickedButton.classList.add("active");
     }
 
+    const botPermissionsPanel = document.getElementById("botPermissionsPanel");
+    if (botPermissionsPanel) {
+      botPermissionsPanel.classList.toggle("hidden", mode !== "bot");
+    }
+
     const details = dashboardTitles[mode] || dashboardTitles.assistant;
 
     if (title) title.textContent = details[0];
@@ -2796,4 +2801,110 @@ if (chatMessages) showWelcome();
   });
 
   console.log("NEXAR dictation control initialized.");
+})();
+
+
+/* =========================================
+   NEXAR BOT — LOCAL PERMISSION CENTER
+   Permission preferences only; no app access
+   until a secure integration is connected.
+========================================= */
+(() => {
+  const STORAGE_KEY = "nexar_bot_permissions_v1";
+  const defaults = Object.freeze({
+    read: true,
+    search: true,
+    create: true,
+    edit: false,
+    delete: false,
+    send: false
+  });
+  const sensitive = new Set(["edit", "delete", "send"]);
+  const labels = {
+    read: "Read information",
+    search: "Search information",
+    create: "Create content",
+    edit: "Edit information",
+    delete: "Delete information",
+    send: "Send emails or messages"
+  };
+  let permissions = { ...defaults };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (saved && typeof saved === "object") {
+      Object.keys(defaults).forEach(key => {
+        if (typeof saved[key] === "boolean") permissions[key] = saved[key];
+      });
+    }
+  } catch (error) {
+    console.warn("NEXAR BOT permissions could not be loaded:", error);
+  }
+
+  const controls = document.querySelectorAll("[data-bot-permission]");
+  const status = document.getElementById("botPermissionStatus");
+  const resetButton = document.getElementById("resetBotPermissions");
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(permissions));
+      if (status) status.textContent = "Permissions saved on this browser.";
+    } catch (error) {
+      if (status) status.textContent = "Could not save settings in this browser.";
+    }
+  }
+
+  function syncControls() {
+    controls.forEach(control => {
+      const action = control.dataset.botPermission;
+      control.checked = Boolean(permissions[action]);
+    });
+  }
+
+  controls.forEach(control => {
+    control.addEventListener("change", () => {
+      const action = control.dataset.botPermission;
+      if (!Object.prototype.hasOwnProperty.call(defaults, action)) return;
+      permissions[action] = control.checked;
+      save();
+    });
+  });
+
+  resetButton?.addEventListener("click", () => {
+    permissions = { ...defaults };
+    syncControls();
+    save();
+    if (status) status.textContent = "Default permissions restored.";
+  });
+
+  // Future integrations must call this before attempting an action.
+  // Sensitive actions always need a fresh user confirmation.
+  window.NEXARPermissions = Object.freeze({
+    can(action) {
+      return Object.prototype.hasOwnProperty.call(defaults, action) && permissions[action] === true;
+    },
+    getAll() {
+      return { ...permissions };
+    },
+    async request(action, description = "") {
+      if (!Object.prototype.hasOwnProperty.call(defaults, action)) {
+        return { allowed: false, reason: "unknown_action" };
+      }
+      if (!permissions[action]) {
+        return { allowed: false, reason: "permission_disabled" };
+      }
+      if (sensitive.has(action)) {
+        const detail = String(description || labels[action]).slice(0, 240);
+        const approved = window.confirm(
+          "NEXAR BOT wants permission to " + labels[action].toLowerCase() +
+          (detail ? ":\\n\\n" + detail : "") +
+          "\\n\\nAllow this action?"
+        );
+        if (!approved) return { allowed: false, reason: "user_declined" };
+      }
+      return { allowed: true };
+    }
+  });
+
+  syncControls();
 })();
