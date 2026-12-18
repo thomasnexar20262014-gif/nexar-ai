@@ -2516,3 +2516,113 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .music-options { grid-template-columns: 1fr; }
   .music-generator-actions > button { width: 100%; }
 }
+
+
+/* =========================================================
+   SMART CHAT 2.0 — FORCE READABLE HORIZONTAL ANSWERS
+   Keeps avatars, answer text and thinking status in one row.
+========================================================= */
+#chatMessages .message,
+.chat-messages .message {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  flex-wrap: nowrap !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+}
+#chatMessages .message-avatar,
+.chat-messages .message-avatar {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  writing-mode: horizontal-tb !important;
+}
+#chatMessages .message-body,
+.chat-messages .message-body {
+  flex: 1 1 0 !important;
+  width: 0 !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  direction: ltr !important;
+}
+#chatMessages .message-content,
+#chatMessages .message-content *,
+.chat-messages .message-content,
+.chat-messages .message-content * {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  direction: ltr !important;
+  max-inline-size: 100%;
+}
+#chatMessages .message-content,
+.chat-messages .message-content {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  line-height: 1.75 !important;
+}
+#chatMessages .message-content p,
+#chatMessages .message-content li,
+#chatMessages .message-content h1,
+#chatMessages .message-content h2,
+#chatMessages .message-content h3,
+.chat-messages .message-content p,
+.chat-messages .message-content li,
+.chat-messages .message-content h1,
+.chat-messages .message-content h2,
+.chat-messages .message-content h3 {
+  display: block !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+#chatMessages .thinking-indicator,
+.chat-messages .thinking-indicator {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  width: auto !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  writing-mode: horizontal-tb !important;
+}
+#chatMessages .thinking-label,
+#chatMessages .thinking-sparkle,
+#chatMessages .thinking-dots,
+.chat-messages .thinking-label,
+.chat-messages .thinking-sparkle,
+.chat-messages .thinking-dots {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  writing-mode: horizontal-tb !important;
+}
+#chatMessages .message-content pre,
+.chat-messages .message-content pre {
+  max-width: 100% !important;
+  overflow-x: auto !important;
+}
+@media (max-width: 600px) {
+  #chatMessages .message,
+  .chat-messages .message {
+    gap: 9px !important;
+    margin: 18px 0 !important;
+  }
+  #chatMessages .message-avatar,
+  .chat-messages .message-avatar {
+    flex-basis: 30px !important;
+    width: 30px !important;
+    min-width: 30px !important;
+  }
+}
