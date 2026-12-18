@@ -2489,13 +2489,16 @@ if (chatMessages) showWelcome();
       const download = document.createElement("a");
       download.href = currentSpeechUrl;
       download.download = "nexar-ai-speech.mp3";
-      download.className = "btn btn-primary";
+      download.className = "speech-download-button";
       download.textContent = "⬇ Download MP3";
-      download.style.display = "inline-flex";
-      download.style.marginTop = "12px";
+      download.setAttribute("aria-label", "Download generated speech as an MP3 file");
+      download.type = "application/octet-stream";
       if (speechAudioOutput) {
         speechAudioOutput.classList.remove("hidden");
-        speechAudioOutput.append(audio, download);
+        const caption = document.createElement("p");
+        caption.className = "speech-output-caption";
+        caption.textContent = "Your MP3 is ready. Use the green button to save it to your device.";
+        speechAudioOutput.append(audio, download, caption);
       }
       setSpeechStatus("Your MP3 is ready. Listen below or download it.");
     } catch (error) {
