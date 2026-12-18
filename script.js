@@ -168,10 +168,8 @@ authModal?.addEventListener("click", event => {
 });
 
 if (authForm) authForm.noValidate = true;
-authForm?.addEventListener("submit", event => {
-  event.preventDefault();
-  event.stopPropagation();
 
+function continueAsGuest() {
   const name = authName?.value.trim().slice(0, 40) || "";
   if (!name) {
     if (authError) authError.textContent = "Please enter a display name to continue.";
@@ -183,15 +181,28 @@ authForm?.addEventListener("submit", event => {
   try {
     localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(guest));
   } catch {
-    // Continue in this tab even if browser storage is unavailable.
+    // The workspace can still open for this tab if storage is unavailable.
   }
 
   try {
     showDashboard(guest);
   } catch (error) {
     console.error("NEXAR guest access failed:", error);
-    if (authError) authError.textContent = "Could not open the workspace. Please refresh and try again.";
+    if (authError) authError.textContent =
+      "The workspace could not open. Please refresh and try again.";
   }
+}
+
+// Support both clicking Continue and submitting the form with Enter.
+$("auth-submit")?.addEventListener("click", event => {
+  event.preventDefault();
+  continueAsGuest();
+});
+
+authForm?.addEventListener("submit", event => {
+  event.preventDefault();
+  event.stopPropagation();
+  continueAsGuest();
 });
 
 function showDashboard(user) {
