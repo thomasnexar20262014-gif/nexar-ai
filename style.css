@@ -2667,3 +2667,37 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   color:var(--muted,#9aa0aa);
   font-size:12px;
 }
+
+
+/* NEXAR AUDIO LAB — MP3 download panel */
+#speechAudioOutput.speech-output-panel:not(.hidden) {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 20px;
+  background: linear-gradient(145deg, rgba(186,255,69,.08), rgba(11,16,24,.96));
+  border: 1px solid rgba(186,255,69,.35);
+  border-radius: 16px;
+}
+#speechAudioOutput audio { width: 100%; }
+#speechAudioOutput .speech-download-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: fit-content;
+  min-height: 48px;
+  padding: 13px 22px;
+  color: #090b10;
+  background: var(--green);
+  border: 0;
+  border-radius: 11px;
+  font-weight: 850;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(186,255,69,.16);
+}
+#speechAudioOutput .speech-download-button:hover { transform: translateY(-2px); }
+#speechAudioOutput .speech-output-caption { margin: 0; color: var(--muted); font-size: 13px; }
+@media (max-width: 600px) {
+  #speechAudioOutput .speech-download-button { width: 100%; }
+}
