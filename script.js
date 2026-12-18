@@ -2423,9 +2423,8 @@ if (chatMessages) showWelcome();
   });
 
   // =====================================
-  // LYRICS TO MUSIC — ACE MUSIC API
-  // API key stays server-side in Cloudflare Worker secrets.
-  // Generation is billable; user must explicitly confirm.
+  // LYRICS TO MUSIC — MUSICAPI FREE TRIAL
+  // The API key stays in the Cloudflare Worker, never in this file.
   // =====================================
   (() => {
     const lyricsInput = document.getElementById("musicLyrics");
@@ -2437,52 +2436,95 @@ if (chatMessages) showWelcome();
     const copyButton = document.getElementById("copyMusicBriefButton");
     const result = document.getElementById("musicResult");
     if (!lyricsInput || !generateButton || !copyButton || !result) return;
-    const caption = () => [genreInput.value,
-      languageInput.value === "Keep the language of the supplied lyrics" ? "" : languageInput.value + " lyrics",
-      moodInput.value, vocalInput.value,
-      "catchy melody, professional arrangement, clear studio-quality production"].filter(Boolean).join(", ");
+    const tags = () => [
+      genreInput?.value || "Pop",
+      languageInput?.value === "Keep the language of the supplied lyrics" ? "" : (languageInput?.value || "") + " lyrics",
+      moodInput?.value || "Energetic and uplifting",
+      vocalInput?.value || "Expressive lead vocals",
+      "catchy melody, professional arrangement, clear studio-quality production"
+    ].filter(Boolean).join(", ");
     function buildMusicBrief() {
       const lyrics = lyricsInput.value.trim();
-      return lyrics ? "Style: " + caption() + "\n\nLyrics:\n" + lyrics : "";
+      return lyrics ? "Style: " + tags() + "\n\nLyrics:\n" + lyrics : "";
     }
     copyButton.addEventListener("click", async () => {
       const brief = buildMusicBrief();
       if (!brief) { result.textContent = "Please add your lyrics first."; lyricsInput.focus(); return; }
-      try { await navigator.clipboard.writeText(brief); result.textContent = "Your song lyrics and style brief have been copied."; }
-      catch { result.textContent = "Clipboard access was blocked. Select and copy your lyrics manually."; }
+      try {
+        await navigator.clipboard.writeText(brief);
+        result.textContent = "Your song lyrics and style brief have been copied.";
+      } catch {
+        result.textContent = "Clipboard access was blocked. Select and copy your lyrics manually.";
+      }
     });
     async function pollSong(taskId) {
-      for (let attempt = 0; attempt < 120; attempt++) {
-        await new Promise(resolve => setTimeout(resolve, 5000));
-        const response = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check_music", taskId }) });
+      for (let attempt = 0; attempt < 24; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 15000));
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "check_music", taskId })
+        });
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error(data.error || "Could not check song status.");
-        if (data.status === "succeeded" && data.audioUrl) {
-          result.innerHTML = "";
-          const title = document.createElement("p"); title.textContent = "Your song is ready!";
-          const audio = document.createElement("audio"); audio.controls = true; audio.src = data.audioUrl; audio.style.width = "100%";
-          const link = document.createElement("a"); link.href = data.audioUrl; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Download song";
-          result.append(title, audio, link); return;
+        const audioUrls = Array.isArray(data.audioUrls) ? data.audioUrls : (data.audioUrl ? [data.audioUrl] : []);
+        if (data.status === "succeeded" && audioUrls.length) {
+          result.replaceChildren();
+          const heading = document.createElement("p");
+          heading.textContent = "Your songs are ready!";
+          result.appendChild(heading);
+          audioUrls.forEach((url, index) => {
+            const wrapper = document.createElement("div");
+            wrapper.className = "music-track-result";
+            const label = document.createElement("p");
+            label.textContent = "Version " + (index + 1);
+            const audio = document.createElement("audio");
+            audio.controls = true;
+            audio.preload = "none";
+            audio.src = url;
+            audio.style.width = "100%";
+            const link = document.createElement("a");
+            link.href = url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Download version " + (index + 1);
+            wrapper.append(label, audio, link);
+            result.appendChild(wrapper);
+          });
+          return;
         }
-        if (data.status === "failed") throw new Error(data.error || "Song generation failed. Failed tasks are not charged.");
-        result.textContent = "Creating your song… " + data.status + ". Please keep this page open.";
+        if (data.status === "failed") throw new Error(data.error || "Song generation failed. No successful track was returned.");
+        result.textContent = "Creating your song… " + (data.status || "processing") + ". Checking again in 15 seconds.";
       }
-      throw new Error("This song is taking longer than expected. Your task may still be running; try checking again later.");
+      throw new Error("This song is taking longer than expected. The task may still be running; please try again later.");
     }
     generateButton.addEventListener("click", async () => {
       const lyrics = lyricsInput.value.trim();
       if (!lyrics) { result.textContent = "Please add your lyrics first."; lyricsInput.focus(); return; }
       if (lyrics.length > 5000) { result.textContent = "Lyrics must be 5,000 characters or fewer."; return; }
-      if (!window.confirm("ACE Music charges your API balance for each successful song. This action may cost money. Continue only with permission from a parent or guardian. Generate one song now?")) return;
-      generateButton.disabled = true; generateButton.textContent = "♫ Starting…"; result.textContent = "Submitting your song request…";
+      const approved = window.confirm(
+        "FREE TRIAL ONLY: MusicAPI charges 20 credits per generation request and usually returns two song versions. NEXAR allows only the available signup-trial allowance (up to 3 requests) and blocks balances above 75 credits. It will never buy credits or subscribe. Continue only with a parent or guardian's permission."
+      );
+      if (!approved) return;
+      generateButton.disabled = true;
+      generateButton.textContent = "♫ Checking trial…";
+      result.textContent = "Checking your MusicAPI trial credits…";
       try {
-        const response = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "generate_music", lyrics, caption: caption(), model: "acemusic1.1-preview" }) });
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "generate_music", lyrics, tags: tags() })
+        });
         const data = await response.json();
-        if (!response.ok || !data.success) throw new Error(data.error || "ACE Music could not accept the request.");
-        result.textContent = "Song request accepted. Estimated charge: " + (data.priceUsd ? "$" + data.priceUsd : "shown in your ACE Music account") + ". Generating…";
+        if (!response.ok || !data.success) throw new Error(data.error || "MusicAPI could not accept the request.");
+        result.textContent = "Request accepted using the free-trial allowance. Creating up to two versions…";
         await pollSong(data.taskId);
-      } catch (error) { result.textContent = "Music error: " + (error.message || "Please try again."); }
-      finally { generateButton.disabled = false; generateButton.textContent = "♫ Generate song"; }
+      } catch (error) {
+        result.textContent = "Music error: " + (error.message || "Please try again.");
+      } finally {
+        generateButton.disabled = false;
+        generateButton.textContent = "♫ Generate song";
+      }
     });
   })();
 
