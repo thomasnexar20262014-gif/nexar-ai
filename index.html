@@ -722,8 +722,13 @@
           <p>Convert a supported direct video or audio file link in your browser.</p>
 
           <div class="studio-workspace">
-            <label for="videoUrlInput">Direct media URL</label>
-            <input type="url" id="videoUrlInput" placeholder="https://example.com/media.mp4" autocomplete="url">
+            <label for="videoUrlInput">Paste a direct media URL</label>
+            <input type="url" id="videoUrlInput" placeholder="https://example.com/video.mp4" autocomplete="url">
+
+            <div class="converter-or-divider"><span>OR</span></div>
+            <label for="mediaFileInput">Choose a video or audio file from your device</label>
+            <input type="file" id="mediaFileInput" accept="video/*,audio/*,.mkv,.avi,.mov,.m4v,.webm,.mp3,.wav,.m4a,.aac,.ogg,.flac">
+            <p class="converter-source-hint" id="mediaFileName">No file selected. You can use a URL or a local file.</p>
 
             <div class="studio-options">
               <div>
@@ -746,10 +751,11 @@
 
             <p class="studio-note">
               Runs in your browser using FFmpeg WebAssembly. The first conversion downloads
-              about 31 MB of converter files. Use direct media-file URLs that allow access
-              from this website (CORS). Streaming pages and protected links are not supported.
-              Only convert media you own or have permission to use. Files are processed locally
-              in your browser; a maximum input size of 50 MB is allowed.
+              about 31 MB of converter files. Direct media URLs must allow browser access (CORS);
+              ordinary webpage links, streaming pages and protected downloads may not work.
+              Choose a file from your device or paste a direct media-file URL. There is no
+              fixed 50 MB cap, but very large files can exceed your browser's available memory.
+              Only convert or download media you own or have permission to use.
             </p>
           </div>
         </div>
