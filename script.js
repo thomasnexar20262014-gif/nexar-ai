@@ -3016,23 +3016,31 @@ if (chatMessages) showWelcome();
     }
   }
 
-  const hash = window.location.hash || "";
-  if (hash.startsWith("#gmail_session=")) {
-    const token = decodeURIComponent(hash.slice("#gmail_session=".length));
-    if (token && token.length < 200) {
-      sessionStorage.setItem(SESSION_KEY, token);
-      history.replaceState(null, "", window.location.pathname + window.location.search);
+  let gmailPopup = null;
+
+  window.addEventListener("message", event => {
+    if (event.origin !== new URL(API).origin || event.source !== gmailPopup) return;
+    if (event.data?.type === "NEXAR_GMAIL_CONNECTED" &&
+        typeof event.data.sessionToken === "string" &&
+        event.data.sessionToken.length < 200) {
+      sessionStorage.setItem(SESSION_KEY, event.data.sessionToken);
+      gmailPopup?.close();
       setStatus("Google connected. Loading your inbox…");
+      checkConnection();
+    } else if (event.data?.type === "NEXAR_GMAIL_ERROR") {
+      gmailPopup?.close();
+      setStatus(event.data.message || "Gmail connection failed.", true);
     }
-  } else if (hash.startsWith("#gmail_error=")) {
-    const message = decodeURIComponent(hash.slice("#gmail_error=".length));
-    history.replaceState(null, "", window.location.pathname + window.location.search);
-    setStatus(message, true);
-  }
+  });
 
   connectButton.addEventListener("click", async () => {
     if (!sessionStorage.getItem(SESSION_KEY)) {
-      window.location.href = API + "/gmail/auth";
+      gmailPopup = window.open(API + "/gmail/auth", "NEXAR_GMAIL_CONNECT", "popup=yes,width=520,height=720");
+      if (!gmailPopup) {
+        setStatus("Pop-up blocked. Allow pop-ups for NEXAR AI, then try again.", true);
+      } else {
+        setStatus("Complete Google sign-in in the secure pop-up window.");
+      }
       return;
     }
     await loadInbox();
