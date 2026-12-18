@@ -93,24 +93,52 @@ function saveChats() {
   localStorage.setItem("nexar_chats", JSON.stringify(chats));
 }
 
-// AUTHENTICATION
-function openAuth() {
-  if (!authModal) return;
-  if (authError) authError.textContent = "";
+// SUPABASE AUTHENTICATION
+const SUPABASE_URL = "https://xrspihrzvttvfrsllgxy.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_woq3U7AVjauneogWdXnOtA_Ct28hA9h";
+let supabaseClient = null;
+let supabaseReady = null;
 
-  if ($("auth-title")) $("auth-title").textContent = "Welcome to NEXAR AI";
-  if ($("auth-description")) {
-    $("auth-description").textContent = "Enter a display name to open your demo workspace.";
-  }
-  if ($("auth-submit")) $("auth-submit").textContent = "Open workspace →";
+function initSupabase() {
+  if (supabaseReady) return supabaseReady;
+  supabaseReady = import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")
+    .then(({ createClient }) => {
+      supabaseClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+      return supabaseClient;
+    });
+  return supabaseReady;
+}
+
+function setAuthMode(mode = "login") {
+  authMode = mode === "signup" ? "signup" : "login";
+  const signingUp = authMode === "signup";
+  if ($("auth-title")) $("auth-title").textContent = signingUp ? "Create your NEXAR account" : "Welcome back";
+  if ($("auth-description")) $("auth-description").textContent = signingUp
+    ? "Create a free account to save your NEXAR workspace."
+    : "Sign in to continue to your NEXAR workspace.";
+  if ($("auth-submit")) $("auth-submit").textContent = signingUp ? "Create account →" : "Sign in →";
   if (authName) {
-    authName.style.display = "block";
-    authName.required = true;
+    authName.classList.toggle("hidden", !signingUp);
+    authName.required = signingUp;
+    authName.autocomplete = "name";
   }
-  if ($("name-label")) $("name-label").style.display = "block";
-  $("auth-switch")?.classList.add("hidden");
+  $("authNameLabel")?.classList.toggle("hidden", !signingUp);
+  if (authPassword) authPassword.autocomplete = signingUp ? "new-password" : "current-password";
+  if ($("authSwitchText")) $("authSwitchText").textContent = signingUp ? "Already have an account?" : "New to NEXAR AI?";
+  if ($("authModeToggle")) $("authModeToggle").textContent = signingUp ? "Sign in" : "Create an account";
+  if (authError) authError.textContent = "";
+}
 
+function openAuth(mode = "login") {
+  if (!authModal) return;
+  setAuthMode(mode);
   authModal.classList.remove("hidden");
+  initSupabase().catch(error => {
+    if (authError) authError.textContent = "Authentication could not load. Check your connection and try again.";
+    console.error("Supabase initialization failed:", error);
+  });
 }
 
 function closeAuth() {
@@ -122,90 +150,136 @@ function closeAuth() {
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-open-auth]");
   if (!button) return;
-
   event.preventDefault();
   openAuth(button.getAttribute("data-open-auth") || "login");
 });
 
 $("close-auth")?.addEventListener("click", closeAuth);
-
-document.querySelectorAll("[data-close-auth]").forEach(button => {
-  button.addEventListener("click", closeAuth);
-});
-
+document.querySelectorAll("[data-close-auth]").forEach(button => button.addEventListener("click", closeAuth));
 authModal?.addEventListener("click", event => {
   if (event.target === authModal) closeAuth();
 });
+$("authModeToggle")?.addEventListener("click", () => setAuthMode(authMode === "login" ? "signup" : "login"));
 
-authForm?.addEventListener("submit", event => {
+authForm?.addEventListener("submit", async event => {
   event.preventDefault();
-
+  const email = authEmail?.value.trim() || "";
+  const password = authPassword?.value || "";
   const name = authName?.value.trim() || "";
-  if (!name) {
-    if (authError) authError.textContent = "Please enter a display name.";
-    authName?.focus();
+  if (!email || !password || (authMode === "signup" && !name)) {
+    if (authError) authError.textContent = "Please complete all required fields.";
+    return;
+  }
+  if (authMode === "signup" && password.length < 8) {
+    if (authError) authError.textContent = "Use a password with at least 8 characters.";
     return;
   }
 
-  // This is intentionally a local demo profile, not real authentication.
-  const user = { name: name.slice(0, 40) };
+  const submit = $("auth-submit");
+  if (submit) { submit.disabled = true; submit.textContent = "Connecting…"; }
+  if (authError) authError.textContent = "";
+
   try {
-    localStorage.setItem("nexar_demo_user", JSON.stringify(user));
+    const client = await initSupabase();
+    if (authMode === "signup") {
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: name.slice(0, 40) },
+          emailRedirectTo: window.location.origin + window.location.pathname
+        }
+      });
+      if (error) throw error;
+      if (data.session && data.user) {
+        showDashboard({ id: data.user.id, name: name.slice(0, 40), email: data.user.email });
+      } else if (authError) {
+        authError.textContent = "Account created! Check your email and click the confirmation link, then sign in.";
+      }
+    } else {
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      const user = data.user;
+      showDashboard({
+        id: user.id,
+        name: user.user_metadata?.full_name || user.email?.split("@")[0] || "NEXAR User",
+        email: user.email
+      });
+    }
   } catch (error) {
-    if (authError) authError.textContent = "Your browser could not save the demo profile. Check storage settings.";
-    return;
+    if (authError) authError.textContent = error?.message || "Sign in failed. Please try again.";
+  } finally {
+    if (submit) {
+      submit.disabled = false;
+      submit.textContent = authMode === "signup" ? "Create account →" : "Sign in →";
+    }
   }
-  showDashboard(user);
 });
 
 function showDashboard(user) {
   if (landingPage) landingPage.style.display = "none";
-
   closeAuth();
-
   if (appPage) {
     appPage.classList.remove("hidden");
     appPage.classList.add("active");
     appPage.style.display = "flex";
     document.body.classList.add("app-open");
   }
-
-  if ($("user-name")) {
-    $("user-name").textContent = user.name || "NEXAR User";
-  }
-
-  if ($("user-email")) {
-    $("user-email").textContent = user.email || "Welcome";
-  }
-
+  if ($("user-name")) $("user-name").textContent = user.name || "NEXAR User";
+  if ($("user-email")) $("user-email").textContent = user.email || "Signed in";
   const initial = (user.name || "N").charAt(0).toUpperCase();
-
   if ($("user-avatar")) $("user-avatar").textContent = initial;
   if ($("topbar-avatar")) $("topbar-avatar").textContent = initial;
-
   createNewChat();
   renderHistory();
 }
 
-function logout() {
-  if (!confirm("Are you sure you want to log out?")) return;
-
-  localStorage.removeItem("nexar_demo_user");
+async function logout() {
+  try {
+    const client = await initSupabase();
+    const { error } = await client.auth.signOut();
+    if (error) throw error;
+  } catch (error) {
+    console.error("Supabase sign out failed:", error);
+  }
   conversationHistory = [];
   currentChatId = null;
-
   if (appPage) {
     appPage.classList.add("hidden");
     appPage.classList.remove("active");
     appPage.style.display = "none";
     document.body.classList.remove("app-open");
   }
-
   if (landingPage) landingPage.style.display = "";
   closeAuth();
 }
 
 $("logout-button")?.addEventListener("click", logout);
+
+// Restore a real Supabase session on page load; no local demo profile is trusted.
+initSupabase().then(async client => {
+  const { data: { session }, error } = await client.auth.getSession();
+  if (error) throw error;
+  if (session?.user) {
+    const user = session.user;
+    showDashboard({
+      id: user.id,
+      name: user.user_metadata?.full_name || user.email?.split("@")[0] || "NEXAR User",
+      email: user.email
+    });
+  }
+  client.auth.onAuthStateChange((event, sessionNow) => {
+    if (event === "SIGNED_OUT" && appPage?.classList.contains("active")) {
+      if (appPage) {
+        appPage.classList.add("hidden");
+        appPage.classList.remove("active");
+        appPage.style.display = "none";
+      }
+      if (landingPage) landingPage.style.display = "";
+      document.body.classList.remove("app-open");
+    }
+  });
+}).catch(error => console.error("Could not restore Supabase session:", error));
 
 // MARKDOWN FORMATTING
 function renderAssistantContent(element, content, isStreaming = false) {
@@ -911,15 +985,7 @@ renderHistory();
 
 if (chatMessages) showWelcome();
 
-try {
-  const savedUser = JSON.parse(
-    localStorage.getItem("nexar_demo_user") || "null"
-  );
-
-  if (savedUser) showDashboard(savedUser);
-} catch {
-  localStorage.removeItem("nexar_demo_user");
-}
+// Supabase restores authenticated sessions below.
 
 // =========================================
 // NEXAR CHAT LAYOUT SAFETY FIX
@@ -2571,21 +2637,7 @@ try {
   initialDashboard?.classList.remove("hidden");
   initialDashboard?.classList.add("active");
 
-  // Ensure dashboard is visible if a saved user is logged in.
-  try {
-    const savedUser = JSON.parse(
-      localStorage.getItem("nexar_demo_user") || "null"
-    );
-
-    if (savedUser) {
-      app.classList.remove("hidden");
-      app.classList.add("active");
-      app.style.display = "flex";
-      document.body.classList.add("app-open");
-    }
-  } catch {
-    // Existing login setup handles invalid saved data.
-  }
+  // Authenticated workspace visibility is controlled by Supabase session restoration.
 
   console.log("NEXAR AI multi-dashboard integration loaded.");
 })();
