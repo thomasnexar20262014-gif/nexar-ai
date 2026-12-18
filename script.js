@@ -2941,6 +2941,7 @@ if (chatMessages) showWelcome();
   const API = API_URL.replace(/\/$/, "");
   const SESSION_KEY = "nexar_gmail_session_v1";
   const connectButton = document.getElementById("gmailConnectButton");
+  const disconnectButton = document.getElementById("gmailDisconnectButton");
   const status = document.getElementById("gmailConnectStatus");
   const previewList = document.getElementById("gmailPreviewList");
   if (!connectButton || !status || !previewList) return;
@@ -2948,6 +2949,11 @@ if (chatMessages) showWelcome();
   function setStatus(message, isError = false) {
     status.textContent = message;
     status.style.color = isError ? "#ff8b8b" : "";
+  }
+
+  function setConnectionUi(connected) {
+    if (disconnectButton) disconnectButton.hidden = !connected;
+    connectButton.textContent = connected ? "Refresh inbox" : "Connect Gmail ↗";
   }
 
   async function gmailRequest(action) {
@@ -2993,10 +2999,10 @@ if (chatMessages) showWelcome();
       const result = await gmailRequest("messages");
       renderMessages(result.messages || []);
       setStatus("Gmail connected. Showing up to 10 inbox previews (read-only).");
-      connectButton.textContent = "Refresh inbox";
+      setConnectionUi(true);
     } catch (error) {
       setStatus(error.message || "Could not load Gmail.", true);
-      connectButton.textContent = "Connect Gmail ↗";
+      setConnectionUi(false);
       if (/session expired|reconnect/i.test(error.message || "")) {
         sessionStorage.removeItem(SESSION_KEY);
       }
@@ -3009,9 +3015,10 @@ if (chatMessages) showWelcome();
     try {
       const result = await gmailRequest("status");
       setStatus("Connected as " + result.email + ". Read-only access.");
-      connectButton.textContent = "Refresh inbox";
+      setConnectionUi(true);
       await loadInbox();
     } catch {
+      setConnectionUi(false);
       setStatus("Not connected. Read-only access is requested.");
     }
   }
@@ -3031,6 +3038,19 @@ if (chatMessages) showWelcome();
       gmailPopup?.close();
       setStatus(event.data.message || "Gmail connection failed.", true);
     }
+  });
+
+  disconnectButton?.addEventListener("click", () => {
+    const approved = window.confirm(
+      "Disconnect Gmail from this browser? NEXAR AI will clear its local Gmail session and inbox previews. This does not revoke NEXAR AI in your Google Account settings."
+    );
+    if (!approved) return;
+    sessionStorage.removeItem(SESSION_KEY);
+    previewList.replaceChildren();
+    gmailPopup?.close();
+    gmailPopup = null;
+    setConnectionUi(false);
+    setStatus("Gmail disconnected from this browser. To revoke Google access completely, remove NEXAR AI from your Google Account third-party connections.");
   });
 
   connectButton.addEventListener("click", async () => {
