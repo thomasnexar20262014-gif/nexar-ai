@@ -343,11 +343,97 @@ function createMessageElement(sender, extraClass = "") {
   return { element, content };
 }
 
+function addMessageActions(messageElement, answerText) {
+  if (!messageElement || messageElement.querySelector(".message-actions")) return;
+
+  const toolbar = document.createElement("div");
+  toolbar.className = "message-actions";
+  toolbar.setAttribute("aria-label", "Response actions");
+
+  const makeAction = (label, symbol, title, handler) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "message-action";
+    button.textContent = symbol;
+    button.title = title;
+    button.setAttribute("aria-label", label);
+    button.addEventListener("click", handler);
+    return button;
+  };
+
+  const copyButton = makeAction("Copy response", "▢", "Copy response", async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(String(answerText || ""));
+      } else {
+        const helper = document.createElement("textarea");
+        helper.value = String(answerText || "");
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.appendChild(helper);
+        helper.select();
+        const copied = document.execCommand("copy");
+        helper.remove();
+        if (!copied) throw new Error("Copy unavailable");
+      }
+      copyButton.textContent = "✓";
+      copyButton.title = "Copied";
+      setTimeout(() => {
+        copyButton.textContent = "▢";
+        copyButton.title = "Copy response";
+      }, 1400);
+    } catch {
+      copyButton.title = "Could not copy. Select the answer and copy it manually.";
+    }
+  });
+
+  const upButton = makeAction("Helpful response", "＋", "Helpful", () => {
+    downButton.classList.remove("selected");
+    downButton.setAttribute("aria-pressed", "false");
+    const selected = upButton.classList.toggle("selected");
+    upButton.setAttribute("aria-pressed", String(selected));
+    feedback.textContent = selected ? "Thanks for your feedback." : "";
+  });
+
+  const downButton = makeAction("Unhelpful response", "−", "Not helpful", () => {
+    upButton.classList.remove("selected");
+    upButton.setAttribute("aria-pressed", "false");
+    const selected = downButton.classList.toggle("selected");
+    downButton.setAttribute("aria-pressed", String(selected));
+    feedback.textContent = selected ? "Thanks — we'll use this feedback to improve." : "";
+  });
+
+  const feedback = document.createElement("span");
+  feedback.className = "message-feedback";
+  toolbar.append(copyButton, makeAction("Regenerate response", "↻", "Regenerate response", regenerateLastResponse), upButton, downButton, feedback);
+  const body = messageElement.querySelector(".message-body");
+  if (body) body.appendChild(toolbar);
+}
+
+function regenerateLastResponse() {
+  if (isSending || !Array.isArray(conversationHistory) || conversationHistory.length < 2) return;
+
+  const lastAnswer = conversationHistory[conversationHistory.length - 1];
+  const lastQuestion = conversationHistory[conversationHistory.length - 2];
+  if (lastAnswer?.role !== "assistant" || lastQuestion?.role !== "user" || !lastQuestion.text) return;
+
+  const prompt = lastQuestion.text;
+  conversationHistory = conversationHistory.slice(0, -2);
+  const visibleMessages = chatMessages?.querySelectorAll(".message");
+  if (visibleMessages?.length >= 2) {
+    visibleMessages[visibleMessages.length - 1].remove();
+    visibleMessages[visibleMessages.length - 2].remove();
+  }
+  saveCurrentChat();
+  sendMessage(prompt);
+}
+
 function addMessage(content, sender) {
   const message = createMessageElement(sender);
 
   if (sender === "assistant") {
     renderAssistantContent(message.content, content);
+    addMessageActions(message.element, content);
   } else {
     message.content.textContent = content || "";
   }
@@ -427,16 +513,30 @@ function renderHistory() {
   if (!historyList) return;
 
   historyList.innerHTML = "";
+  const query = (document.getElementById("historySearch")?.value || "").trim().toLowerCase();
 
   chats.slice().reverse().forEach(chat => {
+    const searchable = [
+      chat.title || "",
+      ...(Array.isArray(chat.messages) ? chat.messages.map(item => item.text || "") : [])
+    ].join(" ").toLowerCase();
+
+    if (query && !searchable.includes(query)) return;
+
     const button = document.createElement("button");
     button.className = "history-item";
     button.type = "button";
     button.textContent = chat.title || "New Chat";
-
     button.addEventListener("click", () => openChat(chat.id));
     historyList.appendChild(button);
   });
+
+  if (!historyList.children.length && query) {
+    const empty = document.createElement("p");
+    empty.className = "history-empty";
+    empty.textContent = "No conversations match \"" + query + "\".";
+    historyList.appendChild(empty);
+  }
 }
 
 function saveCurrentChat() {
@@ -837,6 +937,7 @@ async function sendMessage(userText) {
     }
 
     renderAssistantContent(output._nexarContent, reply, false);
+    addMessageActions(output, reply);
 
     chatMessages.scrollTop = chatMessages.scrollHeight;
 
@@ -2972,13 +3073,8 @@ if (chatMessages) showWelcome();
   // SEARCH HISTORY
   // =====================================
 
-  document.getElementById("historySearch")?.addEventListener("input", event => {
-    const query = event.target.value.toLowerCase();
-
-    document.querySelectorAll("#historyList button").forEach(button => {
-      button.style.display =
-        button.textContent.toLowerCase().includes(query) ? "" : "none";
-    });
+  document.getElementById("historySearch")?.addEventListener("input", () => {
+    renderHistory();
   });
 
   // Initial dashboard.
