@@ -60,6 +60,19 @@ const authForm = $("auth-form");
 const authName = $("auth-name");
 const authEmail = $("auth-email");
 const authPassword = $("auth-password");
+
+const toggleAuthPassword = $("toggleAuthPassword");
+toggleAuthPassword?.addEventListener("click", () => {
+  if (!authPassword) return;
+  const showPassword = authPassword.type === "password";
+  authPassword.type = showPassword ? "text" : "password";
+  toggleAuthPassword.classList.toggle("is-visible", showPassword);
+  toggleAuthPassword.setAttribute("aria-label", showPassword ? "Hide password" : "Show password");
+  toggleAuthPassword.setAttribute("title", showPassword ? "Hide password" : "Show password");
+  toggleAuthPassword.setAttribute("aria-pressed", String(showPassword));
+  authPassword.focus();
+});
+
 const authError = $("auth-error");
 
 const chatForm = $("chat-form");
