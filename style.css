@@ -2450,5 +2450,5 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .gmail-preview-item span{font-size:11px;color:var(--muted,#a0a4ad);margin-top:4px}
 
 .gmail-disconnect-button{min-height:40px;margin-left:8px;border:1px solid rgba(255,255,255,.14)}
-.gmail-disconnect-button[hidden]{display:none}
+.gmail-disconnect-button{display:inline-flex!important;visibility:visible!important;opacity:1!important}
 @media(max-width:520px){.gmail-disconnect-button{margin:8px 0 0}}
