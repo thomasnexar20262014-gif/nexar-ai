@@ -166,8 +166,10 @@ authModal?.addEventListener("click", event => {
   if (event.target === authModal) closeAuth();
 });
 
+if (authForm) authForm.noValidate = true;
 authForm?.addEventListener("submit", event => {
   event.preventDefault();
+  event.stopPropagation();
   const password = authPassword?.value || "";
   if (password.length < 8) {
     if (authError) authError.textContent = "Enter at least 8 characters to continue.";
@@ -182,13 +184,22 @@ authForm?.addEventListener("submit", event => {
   } catch {
     // Continue in this tab even if browser storage is unavailable.
   }
-  showDashboard(guest);
+  try {
+    showDashboard(guest);
+  } catch (error) {
+    console.error("NEXAR demo sign-in failed:", error);
+    if (authError) authError.textContent = "Could not open the workspace. Please refresh and try again.";
+  }
 });
 
 function showDashboard(user) {
-  if (landingPage) landingPage.style.display = "none";
+  if (landingPage) {
+    landingPage.style.display = "none";
+    landingPage.classList.add("hidden");
+  }
   closeAuth();
   if (appPage) {
+    appPage.removeAttribute("hidden");
     appPage.classList.remove("hidden");
     appPage.classList.add("active");
     appPage.style.display = "flex";
