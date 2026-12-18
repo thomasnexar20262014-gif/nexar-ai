@@ -2684,3 +2684,85 @@ if (chatMessages) showWelcome();
 
   console.log("NEXAR AI multi-dashboard integration loaded.");
 })();
+
+
+/* =========================================
+   NEXAR AI — DEDICATED DICTATION BUTTON
+   Dictates into the message box without auto-sending.
+========================================= */
+(() => {
+  const button = document.getElementById("dictateButton");
+  const input = document.getElementById("messageInput");
+  if (!button || !input) return;
+
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let listening = false;
+
+  function setState(active) {
+    listening = active;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+    button.setAttribute("aria-label", active ? "Stop dictation" : "Dictate message");
+    button.title = active ? "Stop dictation" : "Dictate message";
+    button.textContent = active ? "⏹" : "🎙";
+  }
+
+  if (!Recognition) {
+    button.addEventListener("click", () => {
+      alert("Dictation is not supported by this browser. Try Google Chrome.");
+    });
+    return;
+  }
+
+  recognition = new Recognition();
+  recognition.lang = "en-IN";
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  let finalTranscript = "";
+
+  recognition.onstart = () => {
+    finalTranscript = "";
+    setState(true);
+  };
+
+  recognition.onresult = event => {
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const phrase = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalTranscript += phrase;
+      else interim += phrase;
+    }
+    const existing = input.value.trim();
+    const prefix = existing ? existing + " " : "";
+    input.value = prefix + finalTranscript + interim;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+
+  recognition.onerror = event => {
+    console.warn("NEXAR dictation error:", event.error);
+    if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+      alert("Allow microphone access in your browser to use dictation.");
+    }
+    setState(false);
+  };
+
+  recognition.onend = () => setState(false);
+
+  button.addEventListener("click", () => {
+    if (listening) {
+      recognition.stop();
+      return;
+    }
+    try {
+      recognition.start();
+    } catch (error) {
+      console.warn("NEXAR dictation could not start:", error);
+      setState(false);
+    }
+  });
+
+  console.log("NEXAR dictation control initialized.");
+})();
