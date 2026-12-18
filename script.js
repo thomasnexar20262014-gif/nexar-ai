@@ -2952,7 +2952,11 @@ if (chatMessages) showWelcome();
   }
 
   function setConnectionUi(connected) {
-    if (disconnectButton) disconnectButton.hidden = !connected;
+    // Keep Disconnect visible even if connection status is still loading.
+    if (disconnectButton) {
+      disconnectButton.hidden = false;
+      disconnectButton.style.display = "inline-flex";
+    }
     connectButton.textContent = connected ? "Refresh inbox" : "Connect Gmail ↗";
   }
 
