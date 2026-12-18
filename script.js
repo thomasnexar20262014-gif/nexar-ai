@@ -1809,10 +1809,35 @@ if (chatMessages) showWelcome();
     }
 
     speechSynthesis.cancel();
+
+    // Choose the most natural English voice available in this browser.
+    // Voice options come from Chrome / the operating system; no paid API is used.
+    const availableVoices = speechSynthesis.getVoices();
+    const englishVoices = availableVoices.filter(voice =>
+      /^en(-|_)/i.test(voice.lang || "")
+    );
+    const preferredVoice = englishVoices
+      .map(voice => {
+        const name = (voice.name || "").toLowerCase();
+        const lang = (voice.lang || "").toLowerCase();
+        let score = 0;
+        if (lang === "en-in" || lang === "en_in") score += 30;
+        else if (lang.startsWith("en-gb") || lang.startsWith("en-us")) score += 18;
+        if (/natural|neural|online|premium/.test(name)) score += 50;
+        if (/google/.test(name)) score += 25;
+        if (/microsoft/.test(name)) score += 20;
+        if (/enhanced|premium/.test(name)) score += 20;
+        if (/compact|basic/.test(name)) score -= 20;
+        return { voice, score };
+      })
+      .sort((a, b) => b.score - a.score)[0]?.voice;
+
     const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.lang = "en-IN";
-    utterance.rate = 1;
-    utterance.pitch = 1;
+    utterance.lang = preferredVoice?.lang || "en-IN";
+    if (preferredVoice) utterance.voice = preferredVoice;
+    utterance.rate = 0.96;
+    utterance.pitch = 1.02;
+    utterance.volume = 1;
 
     utterance.onend = () => {
       if (resumeListening && voiceConversationActive) startListening();
