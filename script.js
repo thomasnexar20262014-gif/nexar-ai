@@ -574,7 +574,7 @@ async function sendMessage(userText) {
   const requestFiles = selectedFiles.slice();
   const emailDraftRequest = getEmailDraftRequest(text);
   const aiRequestMessage = emailDraftRequest
-    ? "Create a complete email draft based on this user's request. Return ONLY valid JSON with exactly two string fields: subject and body. Do not include markdown fences or extra text. Do not send the email. User request: " + text
+    ? "Create a complete email draft based on this user's request. If the user provided a subject, use that subject exactly (only trim surrounding spaces); do not replace it. If no subject was provided, create a clear, suitable subject. Write the email body to the specified recipient and match the requested tone and purpose. Return ONLY valid JSON with exactly two string fields: subject and body. Do not include markdown fences or extra text. Do not send the email. User request: " + text
     : text;
 
   const visibleText = fileNames.length
