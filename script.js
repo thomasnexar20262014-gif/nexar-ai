@@ -533,6 +533,31 @@ function processStreamEvent(eventText) {
   return { content, finished, error };
 }
 
+// EMAIL DRAFTING — NEXAR BOT prepares drafts but never sends them automatically.
+function getEmailDraftRequest(text) {
+  const asksToWrite = /\\b(write|draft|compose|create|prepare)\\b/i.test(text);
+  const mentionsEmail = /\\b(email|e-mail)\\b/i.test(text);
+  if (!asksToWrite || !mentionsEmail) return null;
+  const recipient = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i)?.[0] || "";
+  return { recipient };
+}
+
+function parseEmailDraft(text) {
+  const cleaned = String(text || "").replace(/^\\s*```(?:json)?\\s*/i, "").replace(/\\s*```\\s*$/, "").trim();
+  try {
+    const value = JSON.parse(cleaned);
+    if (value && typeof value.subject === "string" && typeof value.body === "string") return value;
+  } catch {}
+  const match = cleaned.match(/\\{[\\s\\S]*\\}/);
+  if (match) {
+    try {
+      const value = JSON.parse(match[0]);
+      if (value && typeof value.subject === "string" && typeof value.body === "string") return value;
+    } catch {}
+  }
+  return null;
+}
+
 // SEND MESSAGE
 async function sendMessage(userText) {
   const typedText = (userText || "").trim();
@@ -547,6 +572,10 @@ async function sendMessage(userText) {
   if (!text || !chatInput || !chatMessages || isSending) return;
 
   const requestFiles = selectedFiles.slice();
+  const emailDraftRequest = getEmailDraftRequest(text);
+  const aiRequestMessage = emailDraftRequest
+    ? "Create a complete email draft based on this user's request. Return ONLY valid JSON with exactly two string fields: subject and body. Do not include markdown fences or extra text. Do not send the email. User request: " + text
+    : text;
 
   const visibleText = fileNames.length
     ? text + "\n\n📎 " + fileNames.join(", ")
@@ -582,7 +611,7 @@ async function sendMessage(userText) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        message: text,
+        message: aiRequestMessage,
         history: previousHistory,
         files: requestFiles.map(file => ({
           name: file.name,
@@ -670,6 +699,24 @@ async function sendMessage(userText) {
 
     if (!reply.trim()) {
       throw new Error("The AI returned an empty response.");
+    }
+
+    if (emailDraftRequest) {
+      const draft = parseEmailDraft(reply);
+      if (draft) {
+        window.NEXARGmailPrefill?.({
+          to: emailDraftRequest.recipient,
+          subject: draft.subject.trim(),
+          body: draft.body.trim()
+        });
+        reply = "I've written your email draft and placed it in the Gmail composer below. " +
+          (emailDraftRequest.recipient
+            ? "Recipient: " + emailDraftRequest.recipient + ". "
+            : "Add the recipient's email address in the To field. ") +
+          "Please review the subject and message carefully. It has NOT been sent.";
+      } else {
+        reply = "I couldn't format the email draft correctly this time. Please ask me to draft it again, or use the Gmail composer below.";
+      }
     }
 
     if (!output) {
@@ -3082,6 +3129,18 @@ if (chatMessages) showWelcome();
     await loadInbox();
   });
 
+
+  // Called by the chat assistant after it creates a structured email draft.
+  window.NEXARGmailPrefill = ({to = "", subject = "", body = ""} = {}) => {
+    const toInput = document.getElementById("gmailTo");
+    const subjectInput = document.getElementById("gmailSubject");
+    const bodyInput = document.getElementById("gmailBody");
+    if (toInput) toInput.value = to;
+    if (subjectInput) subjectInput.value = subject;
+    if (bodyInput) bodyInput.value = body;
+    setStatus("NEXAR BOT prepared your email draft. Review it below; nothing has been sent.");
+    document.getElementById("gmailDashboard")?.scrollIntoView({behavior:"smooth", block:"start"});
+  };
 
   const sendButton = document.getElementById("gmailSendButton");
   const trashButton = document.getElementById("gmailTrashButton");
