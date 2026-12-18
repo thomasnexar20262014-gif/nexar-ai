@@ -426,6 +426,49 @@
         </div>
 
 
+        <!-- NEXAR BOT PERMISSION CENTER -->
+        <section class="bot-permissions-panel hidden" id="botPermissionsPanel" aria-labelledby="botPermissionsTitle">
+          <div class="bot-permissions-heading">
+            <div>
+              <span class="bot-permissions-kicker">CONTROL CENTER</span>
+              <h2 id="botPermissionsTitle">NEXAR BOT permissions</h2>
+              <p>Choose what your bot is allowed to do in this browser.</p>
+            </div>
+            <span class="bot-shield" aria-hidden="true">◇</span>
+          </div>
+          <div class="bot-permission-list">
+            <label class="bot-permission-row">
+              <span><strong>Read information</strong><small>Read content you provide or authorize.</small></span>
+              <input type="checkbox" data-bot-permission="read" checked>
+            </label>
+            <label class="bot-permission-row">
+              <span><strong>Search information</strong><small>Search approved sources and connected apps.</small></span>
+              <input type="checkbox" data-bot-permission="search" checked>
+            </label>
+            <label class="bot-permission-row">
+              <span><strong>Create content</strong><small>Prepare drafts, notes and new content.</small></span>
+              <input type="checkbox" data-bot-permission="create" checked>
+            </label>
+            <label class="bot-permission-row">
+              <span><strong>Edit information</strong><small>Changes require a separate confirmation.</small></span>
+              <input type="checkbox" data-bot-permission="edit">
+            </label>
+            <label class="bot-permission-row">
+              <span><strong>Delete information</strong><small>Off by default; confirmation required every time.</small></span>
+              <input type="checkbox" data-bot-permission="delete">
+            </label>
+            <label class="bot-permission-row">
+              <span><strong>Send emails or messages</strong><small>Off by default; confirmation required every time.</small></span>
+              <input type="checkbox" data-bot-permission="send">
+            </label>
+          </div>
+          <div class="bot-permissions-footer">
+            <span id="botPermissionStatus" role="status" aria-live="polite">Permissions are saved on this browser.</span>
+            <button type="button" class="bot-permissions-reset" id="resetBotPermissions">Reset permissions</button>
+          </div>
+          <p class="bot-permissions-disclaimer">These are local permission preferences. App connections and real actions are not enabled yet. NEXAR BOT must still ask before sensitive actions.</p>
+        </section>
+
         <!-- AGENT ACTIVITY -->
         <div class="agent-panel hidden" id="agentPanel">
           <div class="agent-panel-header">
