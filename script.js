@@ -112,20 +112,29 @@ const GUEST_SESSION_KEY = "nexar_guest_session";
 
 function setAuthMode() {
   authMode = "guest";
-  if ($("auth-title")) $("auth-title").textContent = "Welcome to NEXAR AI";
+  if ($("auth-title")) $("auth-title").textContent = "Sign in to NEXAR AI";
   if ($("auth-description")) $("auth-description").textContent =
-    "Enter a display name to continue. Guest access is stored only in this browser.";
-  if ($("auth-submit")) $("auth-submit").textContent = "Continue as guest →";
+    "Enter any password with at least 8 characters to continue in demo mode. No email or Supabase account is required.";
+  if ($("auth-submit")) $("auth-submit").textContent = "Continue →";
 
   document.querySelector('label[for="authEmail"]')?.classList.add("hidden");
-  if (authEmail) authEmail.classList.add("hidden");
-  document.querySelector('label[for="authPassword"]')?.classList.add("hidden");
-  authPassword?.closest(".password-field")?.classList.add("hidden");
+  if (authEmail) {
+    authEmail.classList.add("hidden");
+    authEmail.required = false;
+  }
+  document.querySelector('label[for="authPassword"]')?.classList.remove("hidden");
+  authPassword?.closest(".password-field")?.classList.remove("hidden");
+  if (authPassword) {
+    authPassword.required = true;
+    authPassword.minLength = 8;
+    authPassword.placeholder = "Enter at least 8 characters";
+    authPassword.autocomplete = "off";
+  }
   $("authNameLabel")?.classList.remove("hidden");
   if (authName) {
     authName.classList.remove("hidden");
-    authName.required = true;
-    authName.placeholder = "Your display name";
+    authName.required = false;
+    authName.placeholder = "Your name (optional)";
     authName.autocomplete = "name";
   }
   document.querySelector(".auth-switch-row")?.classList.add("hidden");
@@ -159,14 +168,15 @@ authModal?.addEventListener("click", event => {
 
 authForm?.addEventListener("submit", event => {
   event.preventDefault();
-  const name = authName?.value.trim().slice(0, 40) || "";
-  if (!name) {
-    if (authError) authError.textContent = "Please enter a display name.";
-    authName?.focus();
+  const password = authPassword?.value || "";
+  if (password.length < 8) {
+    if (authError) authError.textContent = "Enter at least 8 characters to continue.";
+    authPassword?.focus();
     return;
   }
 
-  const guest = { name, email: "Guest session" };
+  const name = authName?.value.trim().slice(0, 40) || "NEXAR User";
+  const guest = { name, email: "Local demo session" };
   try {
     localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(guest));
   } catch {
