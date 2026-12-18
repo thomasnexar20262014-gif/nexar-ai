@@ -2382,110 +2382,136 @@ if (chatMessages) showWelcome();
   });
 
   // =====================================
-  // FREE TEXT-TO-SPEECH
-  // Uses speech synthesis built into browser
+  // NEXAR TEXT-TO-MP3 — LOCAL KOKORO TTS
+  // Runs inference in the browser; no paid API.
   // =====================================
-
   const speechText = document.getElementById("speechText");
   const speechVoice = document.getElementById("speechVoice");
-  const speechRate = document.getElementById("speechRate");
   const generateSpeech = document.getElementById("generateSpeechButton");
   const stopSpeech = document.getElementById("stopSpeechButton");
   const speechResult = document.getElementById("speechResult");
+  const speechAudioOutput = document.getElementById("speechAudioOutput");
+  const speechCharCount = document.getElementById("speechCharCount");
 
-  const speechSupported = "speechSynthesis" in window;
+  let nexarTTS = null;
+  let speechStopped = false;
+  let currentSpeechUrl = null;
 
-  function loadSpeechVoices() {
-    if (!speechVoice || !speechSupported) return;
+  speechText?.addEventListener("input", () => {
+    if (speechCharCount) speechCharCount.textContent = speechText.value.length + " / 1,800 characters";
+  });
 
-    const voices = speechSynthesis.getVoices();
-    const previous = speechVoice.value;
-
-    speechVoice.innerHTML = "";
-
-    if (!voices.length) {
-      const option = document.createElement("option");
-      option.value = "";
-      option.textContent = "Default browser voice";
-      speechVoice.appendChild(option);
-      return;
-    }
-
-    voices.forEach((voice, index) => {
-      const option = document.createElement("option");
-      option.value = String(index);
-      option.textContent =
-        voice.name + " (" + voice.lang + ")";
-      speechVoice.appendChild(option);
-    });
-
-    if (previous && speechVoice.querySelector(
-      `option[value="${previous}"]`
-    )) {
-      speechVoice.value = previous;
-    }
+  function setSpeechStatus(message) {
+    if (speechResult) speechResult.textContent = message;
   }
 
-  if (speechSupported) {
-    loadSpeechVoices();
-    speechSynthesis.onvoiceschanged = loadSpeechVoices;
-  }
-
-  generateSpeech?.addEventListener("click", () => {
-    if (!speechSupported) {
-      if (speechResult) {
-        speechResult.textContent =
-          "Your browser does not support text-to-speech. Try Chrome.";
+  function loadExternalScript(src, globalName) {
+    return new Promise((resolve, reject) => {
+      if (window[globalName]) return resolve(window[globalName]);
+      const existing = document.querySelector('script[data-nexar-lib="' + globalName + '"]');
+      if (existing) {
+        existing.addEventListener("load", () => resolve(window[globalName]), {once:true});
+        existing.addEventListener("error", () => reject(new Error("Could not load MP3 encoder.")), {once:true});
+        return;
       }
-      return;
+      const script = document.createElement("script");
+      script.src = src;
+      script.async = true;
+      script.dataset.nexarLib = globalName;
+      script.onload = () => window[globalName] ? resolve(window[globalName]) : reject(new Error("MP3 encoder did not initialize."));
+      script.onerror = () => reject(new Error("Could not download the MP3 encoder. Check your connection."));
+      document.head.appendChild(script);
+    });
+  }
+
+  async function getNexarTTS() {
+    if (nexarTTS) return nexarTTS;
+    setSpeechStatus("Loading the local speech engine for the first time…");
+    const module = await import("https://esm.sh/kokoro-js@1.2.1?bundle");
+    const KokoroTTS = module.KokoroTTS;
+    if (!KokoroTTS) throw new Error("The speech engine could not be initialized.");
+    nexarTTS = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
+      dtype: "q8",
+      device: "wasm"
+    });
+    return nexarTTS;
+  }
+
+  function encodeMp3(floatAudio, sampleRate, lamejs) {
+    const encoder = new lamejs.Mp3Encoder(1, sampleRate, 128);
+    const samples = new Int16Array(floatAudio.length);
+    for (let i = 0; i < floatAudio.length; i++) {
+      const sample = Math.max(-1, Math.min(1, floatAudio[i]));
+      samples[i] = sample < 0 ? sample * 32768 : sample * 32767;
+    }
+    const chunks = [];
+    for (let i = 0; i < samples.length; i += 1152) {
+      const chunk = encoder.encodeBuffer(samples.subarray(i, i + 1152));
+      if (chunk.length) chunks.push(new Uint8Array(chunk));
+    }
+    const last = encoder.flush();
+    if (last.length) chunks.push(new Uint8Array(last));
+    return new Blob(chunks, {type:"audio/mpeg"});
+  }
+
+  generateSpeech?.addEventListener("click", async () => {
+    const text = (speechText?.value || "").trim();
+    if (!text) return setSpeechStatus("Please enter some text first.");
+    if (text.length > 1800) return setSpeechStatus("Please keep your text under 1,800 characters.");
+    speechStopped = false;
+    generateSpeech.disabled = true;
+    if (speechAudioOutput) {
+      speechAudioOutput.classList.add("hidden");
+      speechAudioOutput.innerHTML = "";
+    }
+    if (currentSpeechUrl) {
+      URL.revokeObjectURL(currentSpeechUrl);
+      currentSpeechUrl = null;
     }
 
-    const text = speechText?.value.trim();
+    try {
+      const tts = await getNexarTTS();
+      if (speechStopped) return;
+      setSpeechStatus("Generating natural AI speech on your device…");
+      const result = await tts.generate(text, {voice: speechVoice?.value || "af_heart"});
+      if (speechStopped) return;
+      if (!result?.audio || !result?.sampling_rate) throw new Error("The speech model returned no audio.");
+      setSpeechStatus("Preparing your MP3 file…");
+      const lamejs = await loadExternalScript("https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js", "lamejs");
+      const mp3Blob = encodeMp3(result.audio, result.sampling_rate, lamejs);
+      currentSpeechUrl = URL.createObjectURL(mp3Blob);
 
-    if (!text) {
-      speechResult.textContent = "Enter some text first.";
-      return;
-    }
-
-    speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    const voices = speechSynthesis.getVoices();
-
-    if (speechVoice?.value !== "") {
-      const selected = voices[Number(speechVoice.value)];
-      if (selected) utterance.voice = selected;
-    }
-
-    utterance.rate = Number(speechRate?.value || 1);
-
-    utterance.onstart = () => {
-      speechResult.textContent = "Speaking your text...";
-      generateSpeech.disabled = true;
-    };
-
-    utterance.onend = () => {
-      speechResult.textContent = "Finished speaking.";
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.preload = "metadata";
+      audio.src = currentSpeechUrl;
+      audio.style.width = "100%";
+      const download = document.createElement("a");
+      download.href = currentSpeechUrl;
+      download.download = "nexar-ai-speech.mp3";
+      download.className = "btn btn-primary";
+      download.textContent = "⬇ Download MP3";
+      download.style.display = "inline-flex";
+      download.style.marginTop = "12px";
+      if (speechAudioOutput) {
+        speechAudioOutput.classList.remove("hidden");
+        speechAudioOutput.append(audio, download);
+      }
+      setSpeechStatus("Your MP3 is ready. Listen below or download it.");
+    } catch (error) {
+      console.error("NEXAR Text-to-MP3 error:", error);
+      setSpeechStatus("Could not create MP3: " + (error?.message || "Unknown error") + ". Please refresh and try again.");
+    } finally {
       generateSpeech.disabled = false;
-    };
-
-    utterance.onerror = event => {
-      speechResult.textContent =
-        "Speech error: " + event.error;
-      generateSpeech.disabled = false;
-    };
-
-    speechSynthesis.speak(utterance);
+    }
   });
 
   stopSpeech?.addEventListener("click", () => {
-    if (speechSupported) speechSynthesis.cancel();
-
-    if (speechResult) {
-      speechResult.textContent = "Speech stopped.";
-    }
-
+    speechStopped = true;
+    const player = speechAudioOutput?.querySelector("audio");
+    if (player) player.pause();
     if (generateSpeech) generateSpeech.disabled = false;
+    setSpeechStatus("Stopped. You can generate another MP3 whenever you're ready.");
   });
 
   // =====================================
