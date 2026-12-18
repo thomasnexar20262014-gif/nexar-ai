@@ -721,6 +721,7 @@ async function sendMessage(userText) {
     selectedFiles = [];
     updateAttachmentStatus();
     saveCurrentChat();
+    window.NEXARVoice?.handleReply(reply);
 
   } catch (error) {
     console.error("NEXAR AI error:", error);
@@ -1774,7 +1775,7 @@ if (chatMessages) showWelcome();
 })();
 
 /* =========================================
-   NEXAR AI — VOICE MODE
+   NEXAR AI — VOICE CONVERSATIONS
    Free browser speech recognition + speech
 ========================================= */
 
@@ -1784,121 +1785,191 @@ if (chatMessages) showWelcome();
   const stopButton = document.getElementById("stopSpeakingButton");
   const messageInput = document.getElementById("messageInput");
   const chatMessages = document.getElementById("chatMessages");
+  const chatForm = document.getElementById("chatForm");
 
   if (!micButton || !speakButton || !stopButton ||
-      !messageInput || !chatMessages) {
+      !messageInput || !chatMessages || !chatForm) {
     console.warn("NEXAR Voice: Required HTML elements not found.");
     return;
   }
 
-  // VOICE INPUT
   const SpeechRecognition =
     window.SpeechRecognition || window.webkitSpeechRecognition;
 
   let recognition = null;
   let isListening = false;
+  let voiceConversationActive = false;
+  let waitingForReply = false;
+  let restartAfterSpeech = false;
+
+  function setVoiceButtonState() {
+    if (voiceConversationActive) {
+      micButton.textContent = isListening ? "🔴" : "🎙";
+      micButton.title = isListening
+        ? "Listening — click to end voice conversation"
+        : "Voice conversation is active — click to stop";
+      micButton.setAttribute("aria-label", micButton.title);
+      micButton.classList.add("voice-active");
+    } else {
+      micButton.textContent = "🎙";
+      micButton.title = "Start voice conversation";
+      micButton.setAttribute("aria-label", micButton.title);
+      micButton.classList.remove("voice-active");
+    }
+  }
+
+  function speakText(text, resumeListening = false) {
+    if (!("speechSynthesis" in window)) {
+      if (resumeListening) startListening();
+      return;
+    }
+
+    const cleanText = String(text || "")
+      .replace(/```[\s\S]*?```/g, " Code block omitted. ")
+      .replace(/https?:\/\/\S+/g, "")
+      .replace(/[#*_~`]/g, " ")
+      .replace(/<[^>]*>/g, " ")
+      .trim();
+
+    if (!cleanText) {
+      if (resumeListening) startListening();
+      return;
+    }
+
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = "en-IN";
+    utterance.rate = 1;
+    utterance.pitch = 1;
+
+    utterance.onend = () => {
+      if (resumeListening && voiceConversationActive) startListening();
+    };
+    utterance.onerror = () => {
+      if (resumeListening && voiceConversationActive) startListening();
+    };
+
+    speechSynthesis.speak(utterance);
+  }
+
+  function startListening() {
+    if (!voiceConversationActive || !recognition || isListening || waitingForReply) return;
+    try {
+      recognition.start();
+    } catch (error) {
+      console.warn("NEXAR Voice could not restart listening:", error);
+    }
+  }
 
   if (SpeechRecognition) {
     recognition = new SpeechRecognition();
     recognition.lang = "en-IN";
     recognition.continuous = false;
     recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
 
     recognition.onstart = () => {
       isListening = true;
-      micButton.textContent = "🔴";
-      micButton.title = "Listening...";
+      setVoiceButtonState();
     };
 
     recognition.onresult = event => {
-      const transcript =
-        event.results[0][0].transcript.trim();
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+      if (!transcript || !voiceConversationActive) return;
 
-      if (transcript) {
-        messageInput.value =
-          (messageInput.value.trim()
-            ? messageInput.value.trim() + " "
-            : "") + transcript;
+      waitingForReply = true;
+      messageInput.value = transcript;
+      messageInput.focus();
 
-        messageInput.focus();
-      }
+      // Send the spoken message automatically, then speak the AI response.
+      sendMessage(transcript);
     };
 
     recognition.onerror = event => {
-      console.error("Voice input error:", event.error);
-
-      if (event.error === "not-allowed") {
-        alert("Please allow microphone access in your browser.");
+      console.warn("NEXAR Voice input error:", event.error);
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        voiceConversationActive = false;
+        waitingForReply = false;
+        alert("Please allow microphone access in Chrome to use voice conversations.");
+      } else if (event.error === "no-speech" && voiceConversationActive) {
+        // The recognition session will restart when it ends.
       }
+      setVoiceButtonState();
     };
 
     recognition.onend = () => {
       isListening = false;
-      micButton.textContent = "🎙";
-      micButton.title = "Voice input";
+      setVoiceButtonState();
+      if (voiceConversationActive && !waitingForReply) {
+        window.setTimeout(startListening, 350);
+      }
     };
-
-    micButton.addEventListener("click", () => {
-      if (isListening) {
-        recognition.stop();
-        return;
-      }
-
-      try {
-        recognition.start();
-      } catch (error) {
-        console.error("Could not start microphone:", error);
-      }
-    });
-  } else {
-    micButton.addEventListener("click", () => {
-      alert("Voice input is not supported in this browser. Try Google Chrome.");
-    });
   }
 
-  // VOICE OUTPUT
+  micButton.addEventListener("click", () => {
+    if (!SpeechRecognition) {
+      alert("Voice conversations need speech recognition. Please use Google Chrome.");
+      return;
+    }
+
+    if (voiceConversationActive) {
+      voiceConversationActive = false;
+      waitingForReply = false;
+      restartAfterSpeech = false;
+      recognition.stop();
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      setVoiceButtonState();
+      return;
+    }
+
+    voiceConversationActive = true;
+    waitingForReply = false;
+    setVoiceButtonState();
+
+    try {
+      recognition.start();
+    } catch (error) {
+      voiceConversationActive = false;
+      setVoiceButtonState();
+      alert("Could not start the microphone. Check Chrome's microphone permission.");
+      console.error(error);
+    }
+  });
+
+  // Called by sendMessage after a complete assistant reply is received.
+  window.NEXARVoice = {
+    handleReply(reply) {
+      if (!voiceConversationActive) return;
+      waitingForReply = false;
+      speakText(reply, true);
+    },
+    speakLatest() {
+      const replies = chatMessages.querySelectorAll(".message.assistant");
+      const latestReply = replies[replies.length - 1];
+      if (!latestReply) {
+        alert("NEXAR BOT has not replied yet.");
+        return;
+      }
+      speakText(latestReply.innerText, false);
+    },
+    stop() {
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      voiceConversationActive = false;
+      waitingForReply = false;
+      if (recognition && isListening) recognition.stop();
+      setVoiceButtonState();
+    }
+  };
+
   speakButton.addEventListener("click", () => {
-    if (!("speechSynthesis" in window)) {
-      alert("Voice output is not supported in this browser.");
-      return;
-    }
-
-    const replies =
-      chatMessages.querySelectorAll(".message.assistant");
-
-    const latestReply = replies[replies.length - 1];
-
-    if (!latestReply) {
-      alert("NEXAR BOT has not replied yet.");
-      return;
-    }
-
-    const text = latestReply.innerText
-      .replace(/```[\s\S]*?```/g, " Code block omitted. ")
-      .replace(/https?:\/\/\S+/g, "")
-      .replace(/[#*_`~]/g, " ")
-      .trim();
-
-    if (!text) return;
-
-    speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-IN";
-    utterance.rate = 1;
-    utterance.pitch = 1;
-
-    speechSynthesis.speak(utterance);
+    window.NEXARVoice.speakLatest();
   });
 
-  // STOP SPEAKING
   stopButton.addEventListener("click", () => {
-    if ("speechSynthesis" in window) {
-      speechSynthesis.cancel();
-    }
+    window.NEXARVoice.stop();
   });
 
-  console.log("NEXAR Voice Mode initialized.");
+  console.log("NEXAR Voice Conversations initialized.");
 })();
 
 
