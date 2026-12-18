@@ -535,20 +535,20 @@ function processStreamEvent(eventText) {
 
 // EMAIL DRAFTING — NEXAR BOT prepares drafts but never sends them automatically.
 function getEmailDraftRequest(text) {
-  const asksToWrite = /\\b(write|draft|compose|create|prepare)\\b/i.test(text);
-  const mentionsEmail = /\\b(email|e-mail)\\b/i.test(text);
+  const asksToWrite = /\b(write|draft|compose|create|prepare)\b/i.test(text);
+  const mentionsEmail = /\b(email|e-mail)\b/i.test(text);
   if (!asksToWrite || !mentionsEmail) return null;
-  const recipient = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i)?.[0] || "";
+  const recipient = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || "";
   return { recipient };
 }
 
 function parseEmailDraft(text) {
-  const cleaned = String(text || "").replace(/^\\s*```(?:json)?\\s*/i, "").replace(/\\s*```\\s*$/, "").trim();
+  const cleaned = String(text || "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
   try {
     const value = JSON.parse(cleaned);
     if (value && typeof value.subject === "string" && typeof value.body === "string") return value;
   } catch {}
-  const match = cleaned.match(/\\{[\\s\\S]*\\}/);
+  const match = cleaned.match(/\{[\s\S]*\}/);
   if (match) {
     try {
       const value = JSON.parse(match[0]);
