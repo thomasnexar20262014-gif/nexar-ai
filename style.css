@@ -2433,3 +2433,18 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .bot-permissions-panel { width:calc(100% - 20px); padding:16px; }
   .bot-permission-list { grid-template-columns:1fr; }
 }
+\n
+/* NEXAR BOT — Gmail connection card */
+.gmail-connect-card{margin-top:20px;padding:18px;border:1px solid rgba(186,255,69,.22);border-radius:16px;background:rgba(186,255,69,.035)}
+.gmail-connect-heading{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.gmail-connect-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(186,255,69,.12);color:var(--green,#baff45);font-size:21px}
+.gmail-connect-heading h3{margin:0 0 4px;font-size:15px}
+.gmail-connect-heading p,.gmail-connect-status{margin:0;color:var(--muted,#a0a4ad);font-size:12px;line-height:1.5}
+.gmail-connect-button{min-height:40px}
+.gmail-connect-status{margin-top:10px}
+.gmail-preview-list{display:grid;gap:8px;margin-top:12px}
+.gmail-preview-item{padding:10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.025);min-width:0}
+.gmail-preview-item strong,.gmail-preview-item small,.gmail-preview-item span{display:block;overflow-wrap:anywhere}
+.gmail-preview-item strong{font-size:12px;margin-bottom:4px}
+.gmail-preview-item small{font-size:11px;color:var(--muted,#a0a4ad)}
+.gmail-preview-item span{font-size:11px;color:var(--muted,#a0a4ad);margin-top:4px}
