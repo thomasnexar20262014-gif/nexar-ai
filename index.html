@@ -957,61 +957,66 @@
   </main>
 
 
-  <!-- AUTH SAFETY-NET: keeps the login modal responsive if the main app script has a runtime error. -->
+  <!-- AUTH FALLBACK: activate only if the main script fails to load or crashes. -->
   <script>
     (() => {
-      const modal = document.getElementById("authModal");
-      const form = document.getElementById("authForm");
-      const nameInput = document.getElementById("authName");
-      const nameLabel = document.getElementById("authNameLabel");
-      const emailInput = document.getElementById("authEmail");
-      const passwordInput = document.getElementById("authPassword");
-      const error = document.getElementById("authError");
-      const openModal = () => {
-        if (!modal) return;
-        modal.classList.remove("hidden");
-        if (emailInput) emailInput.classList.add("hidden");
-        if (passwordInput) passwordInput.closest(".password-field")?.classList.add("hidden");
-        if (nameInput) { nameInput.classList.remove("hidden"); nameInput.required = true; }
-        if (nameLabel) nameLabel.classList.remove("hidden");
-        if (error) error.textContent = "";
+      let installed = false;
+      const installFallback = () => {
+        if (installed) return;
+        installed = true;
+        const modal = document.getElementById("authModal");
+        const form = document.getElementById("authForm");
+        const nameInput = document.getElementById("authName");
+        const nameLabel = document.getElementById("authNameLabel");
+        const emailInput = document.getElementById("authEmail");
+        const passwordInput = document.getElementById("authPassword");
+        const error = document.getElementById("authError");
+        const openModal = () => {
+          if (!modal) return;
+          modal.classList.remove("hidden");
+          emailInput?.classList.add("hidden");
+          passwordInput?.closest(".password-field")?.classList.add("hidden");
+          nameInput?.classList.remove("hidden");
+          if (nameInput) nameInput.required = true;
+          nameLabel?.classList.remove("hidden");
+          if (error) error.textContent = "";
+        };
+        document.addEventListener("click", event => {
+          const trigger = event.target.closest("[data-open-auth]");
+          if (!trigger) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          openModal();
+        }, true);
+        form?.addEventListener("submit", event => {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          const name = (nameInput?.value || "").trim().slice(0, 40);
+          if (!name) {
+            if (error) error.textContent = "Please enter a display name to continue.";
+            nameInput?.focus();
+            return;
+          }
+          try { localStorage.setItem("nexar_guest_session", JSON.stringify({name, email:"Guest session"})); } catch {}
+          const landing = document.getElementById("landingPage");
+          const app = document.getElementById("appPage");
+          if (landing) { landing.style.display = "none"; landing.classList.add("hidden"); }
+          if (app) { app.removeAttribute("hidden"); app.classList.remove("hidden"); app.classList.add("active"); app.style.display = "flex"; }
+          document.body.classList.add("app-open");
+          const userName = document.getElementById("userName") || document.getElementById("user-name");
+          const userEmail = document.getElementById("userEmail") || document.getElementById("user-email");
+          const avatar = document.getElementById("userAvatar") || document.getElementById("user-avatar");
+          if (userName) userName.textContent = name;
+          if (userEmail) userEmail.textContent = "Guest session";
+          if (avatar) avatar.textContent = name.charAt(0).toUpperCase();
+          modal?.classList.add("hidden");
+        }, true);
       };
-      document.addEventListener("click", event => {
-        const trigger = event.target.closest("[data-open-auth]");
-        if (!trigger) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        openModal();
-      }, true);
-      document.addEventListener("click", event => {
-        if (!event.target.closest("#authSubmit")) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        form?.requestSubmit();
-      }, true);
-      form?.addEventListener("submit", event => {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        const name = (nameInput?.value || "").trim().slice(0, 40);
-        if (!name) {
-          if (error) error.textContent = "Please enter a display name to continue.";
-          nameInput?.focus();
-          return;
-        }
-        try { localStorage.setItem("nexar_guest_session", JSON.stringify({name, email:"Guest session"})); } catch {}
-        const landing = document.getElementById("landingPage");
-        const app = document.getElementById("appPage");
-        if (landing) { landing.style.display = "none"; landing.classList.add("hidden"); }
-        if (app) { app.removeAttribute("hidden"); app.classList.remove("hidden"); app.classList.add("active"); app.style.display = "flex"; }
-        document.body.classList.add("app-open");
-        const userName = document.getElementById("userName") || document.getElementById("user-name");
-        const userEmail = document.getElementById("userEmail") || document.getElementById("user-email");
-        const avatar = document.getElementById("userAvatar") || document.getElementById("user-avatar");
-        if (userName) userName.textContent = name;
-        if (userEmail) userEmail.textContent = "Guest session";
-        if (avatar) avatar.textContent = name.charAt(0).toUpperCase();
-        modal?.classList.add("hidden");
-      }, true);
+      const mainScript = document.querySelector('script[src^="script.js"]');
+      mainScript?.addEventListener("error", installFallback, {once:true});
+      window.addEventListener("error", event => {
+        if (!event.filename || event.filename.includes("script.js")) installFallback();
+      });
     })();
   </script>
   <script src="script.js?v=20261218-login-fix"></script>
