@@ -484,11 +484,6 @@
                 <div class="composer-menu-divider"></div>
                 <div class="composer-menu-heading">VOICE</div>
 
-                <button type="button" class="composer-action-item" id="voiceInputButton" role="menuitem" title="Start voice conversation">
-                  <span class="composer-action-icon">🎙</span>
-                  <span class="composer-action-copy"><strong>Voice conversation</strong><small>Talk and hear NEXAR BOT reply</small></span>
-                </button>
-
                 <button type="button" class="composer-action-item" id="speakReplyButton" role="menuitem" title="Speak latest reply">
                   <span class="composer-action-icon">🔊</span>
                   <span class="composer-action-copy"><strong>Read response aloud</strong><small>Listen to the latest answer</small></span>
@@ -525,9 +520,19 @@
                 <span>↵</span> Enter to send · Shift + Enter for new line
               </div>
 
-              <button type="submit" class="send-button" id="sendButton" aria-label="Send message">
-                ↑
-              </button>
+              <div class="composer-bottom-actions">
+                <button type="button" class="composer-round-action" id="dictateButton"
+                  aria-label="Dictate message" title="Dictate message">
+                  <span aria-hidden="true">🎙</span>
+                </button>
+                <button type="button" class="composer-round-action composer-voice-mode" id="voiceInputButton"
+                  aria-label="Start voice conversation" title="Start voice conversation">
+                  <span aria-hidden="true">〰</span>
+                </button>
+                <button type="submit" class="send-button" id="sendButton" aria-label="Send message">
+                  ↑
+                </button>
+              </div>
             </div>
 
           </form>
