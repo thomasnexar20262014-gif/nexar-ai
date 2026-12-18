@@ -3139,7 +3139,7 @@ if (chatMessages) showWelcome();
     if (subjectInput) subjectInput.value = subject;
     if (bodyInput) bodyInput.value = body;
     setStatus("NEXAR BOT prepared your email draft. Review it below; nothing has been sent.");
-    document.getElementById("gmailDashboard")?.scrollIntoView({behavior:"smooth", block:"start"});
+    document.getElementById("gmailConnectTitle")?.scrollIntoView({behavior:"smooth", block:"start"});
   };
 
   const sendButton = document.getElementById("gmailSendButton");
