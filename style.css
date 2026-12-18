@@ -2175,3 +2175,12 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   padding: 4px 8px;
   min-height: 30px;
 }
+
+
+/* NEXAR AI — active voice conversation state */
+#chatForm #voiceInputButton.voice-active {
+  color:#11170a !important;
+  background:var(--green) !important;
+  border-color:var(--green) !important;
+  box-shadow:0 0 0 4px rgba(186,255,69,.12),0 0 22px rgba(186,255,69,.2);
+}
