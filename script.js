@@ -3038,22 +3038,71 @@ if (chatMessages) showWelcome();
   // CODE STUDIO
   // =====================================
 
-  document.getElementById("generateCodeButton")?.addEventListener("click", () => {
-    const prompt = document.getElementById("codePrompt")?.value.trim();
-    const language = document.getElementById("codeLanguage")?.value || "any language";
+  (() => {
+    const runButton = document.getElementById("generateCodeButton");
+    const clearButton = document.getElementById("clearCodeButton");
+    const taskSelect = document.getElementById("codeTask");
+    const languageSelect = document.getElementById("codeLanguage");
+    const taskInput = document.getElementById("codePrompt");
+    const sourceInput = document.getElementById("codeSource");
 
-    if (!prompt) {
-      document.getElementById("codeResult").textContent =
-        "Describe the code you want to create.";
-      return;
-    }
+    const taskInstructions = {
+      generate: "Create complete, working code for the requested task. Explain how to use it and include any required file names.",
+      debug: "Debug the supplied code. Identify the root cause, provide the corrected complete code where practical, and explain each important fix.",
+      explain: "Explain the supplied code in beginner-friendly steps. Describe what each important part does and define unfamiliar terms.",
+      review: "Review the supplied code for bugs, security concerns, accessibility, readability and maintainability. Prioritize findings and suggest improvements.",
+      optimize: "Improve the supplied code for performance, clarity and maintainability without changing its intended behavior. Explain the improvements.",
+      convert: "Convert the supplied code to the requested language. Preserve behavior and explain any important differences."
+    };
 
-    document.getElementById("messageInput").value =
-      "Help me with " + language + " code:\n\n" + prompt;
+    runButton?.addEventListener("click", () => {
+      const task = taskSelect?.value || "generate";
+      const language = languageSelect?.value || "JavaScript";
+      const request = taskInput?.value.trim() || "";
+      const source = sourceInput?.value.trim() || "";
+      const messageInput = document.getElementById("messageInput");
+      const chatForm = document.getElementById("chatForm");
 
-    openDashboard("assistant");
-    document.getElementById("chatForm")?.requestSubmit();
-  });
+      if (!request && !source) {
+        taskInput?.focus();
+        if (taskInput) taskInput.setCustomValidity("Describe your task or paste some code first.");
+        taskInput?.reportValidity();
+        taskInput?.addEventListener("input", () => taskInput.setCustomValidity(""), { once: true });
+        return;
+      }
+      if (!messageInput || !chatForm) {
+        alert("The NEXAR AI chat workspace is not available. Please refresh and try again.");
+        return;
+      }
+
+      const instruction = taskInstructions[task] || taskInstructions.generate;
+      messageInput.value =
+        "You are NEXAR AI Code Assistant. Help with the following programming task.\n\n" +
+        "TASK: " + task.toUpperCase() + "\n" +
+        "LANGUAGE: " + language + "\n" +
+        "INSTRUCTIONS: " + instruction + "\n\n" +
+        (request ? "USER REQUEST:\n" + request + "\n\n" : "") +
+        (source ? "SOURCE CODE:\n\n" + source + "\n\n" : "") +
+        "Please format code in proper fenced code blocks, state any assumptions, and never claim code was executed or tested unless it actually was. Keep the explanation clear for a learner.";
+
+      runButton.disabled = true;
+      runButton.textContent = "Opening AI workspace…";
+      openDashboard("assistant");
+      chatForm.requestSubmit();
+      window.setTimeout(() => {
+        runButton.disabled = false;
+        runButton.textContent = "✦ Run with NEXAR AI";
+      }, 1200);
+    });
+
+    clearButton?.addEventListener("click", () => {
+      if (taskInput) taskInput.value = "";
+      if (sourceInput) sourceInput.value = "";
+      if (taskSelect) taskSelect.value = "generate";
+      if (languageSelect) languageSelect.value = "JavaScript";
+      taskInput?.focus();
+    });
+  })();
 
   // =====================================
   // WRITING STUDIO
