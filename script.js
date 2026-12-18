@@ -2359,23 +2359,33 @@ if (chatMessages) showWelcome();
   });
 
   // =====================================
-  // URL CONVERTER — local MP4 / MP3 conversion
-  // Uses FFmpeg WebAssembly in the visitor's browser.
-  // Direct media URLs must allow CORS access.
+  // URL CONVERTER — browser-based MP4 / MP3
+  // Supports direct CORS-enabled media URLs and local media files.
+  // Browser memory and source-site permissions still apply.
   // =====================================
 
   (() => {
     const convertButton = document.getElementById("convertUrlButton");
-    const input = document.getElementById("videoUrlInput");
+    const urlInput = document.getElementById("videoUrlInput");
+    const fileInput = document.getElementById("mediaFileInput");
+    const fileNameLabel = document.getElementById("mediaFileName");
     const formatSelect = document.getElementById("videoFormat");
     const result = document.getElementById("urlConverterResult");
-    if (!convertButton || !input || !formatSelect || !result) return;
+    if (!convertButton || !urlInput || !fileInput || !formatSelect || !result) return;
 
     let ffmpegInstance = null;
     let ffmpegLoadPromise = null;
     let activeObjectUrl = null;
     let activeProgressUpdate = null;
-    const MAX_INPUT_BYTES = 50 * 1024 * 1024;
+
+    const mimeExtensions = {
+      "video/mp4":"mp4", "video/webm":"webm", "video/quicktime":"mov",
+      "video/x-matroska":"mkv", "video/x-msvideo":"avi",
+      "audio/mpeg":"mp3", "audio/mp3":"mp3", "audio/wav":"wav",
+      "audio/x-wav":"wav", "audio/mp4":"m4a", "audio/aac":"aac",
+      "audio/ogg":"ogg", "audio/flac":"flac"
+    };
+    const supportedExtensions = ["mp4","webm","mov","m4v","mp3","wav","m4a","aac","ogg","flac","mkv","avi"];
 
     function showConverterMessage(message) {
       result.replaceChildren();
@@ -2386,31 +2396,34 @@ if (chatMessages) showWelcome();
 
     function safeInputUrl(value) {
       let url;
-      try {
-        url = new URL(value);
-      } catch {
-        throw new Error("Enter a valid direct media URL.");
-      }
-      if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+      try { url = new URL(value); }
+      catch { throw new Error("Enter a valid direct media URL."); }
+      if (!["https:","http:"].includes(url.protocol) || url.username || url.password) {
         throw new Error("Only public HTTP or HTTPS media links are supported.");
       }
       const host = url.hostname.toLowerCase();
       const privateHost =
         host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
-        /^127\./.test(host) || /^10\./.test(host) ||
-        /^192\.168\./.test(host) ||
-        /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host) ||
-        host === "0.0.0.0" || host === "::1";
+        /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) ||
+        /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host) || host === "0.0.0.0" || host === "::1";
       if (privateHost) throw new Error("Local network addresses cannot be used.");
       return url;
+    }
+
+    function extensionFrom(name, mimeType) {
+      const match = String(name || "").match(/\.([a-z0-9]{2,5})$/i);
+      const ext = (match?.[1] || mimeExtensions[String(mimeType || "").split(";")[0].toLowerCase()] || "").toLowerCase();
+      if (!supportedExtensions.includes(ext)) {
+        throw new Error("Unsupported media type. Use MP4, WebM, MOV, MKV, AVI, MP3, WAV, M4A, AAC, OGG or FLAC media.");
+      }
+      return ext;
     }
 
     async function loadFfmpeg() {
       if (ffmpegInstance) return ffmpegInstance;
       if (ffmpegLoadPromise) return ffmpegLoadPromise;
-
       ffmpegLoadPromise = (async () => {
-        showConverterMessage("Loading the free browser converter (about 31 MB). This happens only when you first convert.");
+        showConverterMessage("Loading the free browser converter (about 31 MB). This happens only on the first conversion.");
         const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
           import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js"),
           import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js")
@@ -2419,12 +2432,10 @@ if (chatMessages) showWelcome();
         const coreBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
         const ffmpegBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm";
         await ffmpeg.load({
-          // FFmpeg's own worker must be a same-origin/blob URL on GitHub Pages.
           classWorkerURL: await toBlobURL(ffmpegBase + "/worker.js", "text/javascript"),
           coreURL: await toBlobURL(coreBase + "/ffmpeg-core.js", "text/javascript"),
           wasmURL: await toBlobURL(coreBase + "/ffmpeg-core.wasm", "application/wasm")
         });
-        // Keep one progress listener instead of stacking listeners on every conversion.
         ffmpeg.on("progress", ({ progress }) => {
           if (typeof activeProgressUpdate === "function" && Number.isFinite(progress)) {
             activeProgressUpdate(Math.max(0, Math.min(99, Math.round(progress * 100))));
@@ -2433,27 +2444,51 @@ if (chatMessages) showWelcome();
         ffmpegInstance = ffmpeg;
         return ffmpeg;
       })();
-
-      try {
-        return await ffmpegLoadPromise;
-      } catch (error) {
+      try { return await ffmpegLoadPromise; }
+      catch (error) {
         ffmpegLoadPromise = null;
         throw new Error("The converter could not load. Check your connection and try again. " + (error?.message || ""));
       }
     }
 
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      if (file) {
+        urlInput.value = "";
+        if (fileNameLabel) fileNameLabel.textContent = "Selected: " + file.name + " (" + (file.size / (1024 * 1024)).toFixed(1) + " MB)";
+      } else if (fileNameLabel) {
+        fileNameLabel.textContent = "No file selected. You can use a URL or a local file.";
+      }
+    });
+    urlInput.addEventListener("input", () => {
+      if (urlInput.value.trim() && fileInput.files?.length) {
+        fileInput.value = "";
+        if (fileNameLabel) fileNameLabel.textContent = "Using the URL above.";
+      }
+    });
+
     convertButton.addEventListener("click", async () => {
-      const value = input.value.trim();
+      const selectedFile = fileInput.files?.[0] || null;
+      const urlValue = urlInput.value.trim();
       const outputFormat = formatSelect.value === "mp3" ? "mp3" : "mp4";
-      if (!value) {
-        showConverterMessage("Paste a direct media-file URL first.");
-        input.focus();
+      if (!selectedFile && !urlValue) {
+        showConverterMessage("Paste a direct media-file URL or choose a media file from your device.");
+        urlInput.focus();
         return;
       }
 
-      let mediaUrl;
+      let mediaUrl = null;
+      let inputExtension = "";
+      let inputBytes;
+      let sourceName = "";
+
       try {
-        mediaUrl = safeInputUrl(value);
+        if (selectedFile) {
+          sourceName = selectedFile.name;
+          inputExtension = extensionFrom(selectedFile.name, selectedFile.type);
+        } else {
+          mediaUrl = safeInputUrl(urlValue);
+        }
       } catch (error) {
         showConverterMessage(error.message);
         return;
@@ -2461,67 +2496,60 @@ if (chatMessages) showWelcome();
 
       convertButton.disabled = true;
       convertButton.textContent = "Preparing converter…";
-      showConverterMessage("Connecting to the media URL…");
-
       try {
-        // Download FFmpeg while the source media is downloading, reducing total wait time.
         const ffmpegReady = loadFfmpeg();
         ffmpegReady.catch(() => {});
-        const response = await fetch(mediaUrl.href, { method: "GET", mode: "cors" });
-        if (!response.ok) throw new Error("The media server returned HTTP " + response.status + ".");
-        const declaredSize = Number(response.headers.get("content-length") || 0);
-        if (declaredSize > MAX_INPUT_BYTES) throw new Error("This file is larger than the 50 MB limit.");
-        const contentType = (response.headers.get("content-type") || "").toLowerCase();
-        if (contentType.includes("text/html")) {
-          throw new Error("That link opens a webpage, not a direct media-file URL.");
-        }
 
-        // Enforce the size limit while streaming, including when Content-Length is absent.
-        if (!response.body) throw new Error("This browser could not read the media response.");
-        const reader = response.body.getReader();
-        const chunks = [];
-        let receivedBytes = 0;
-        while (true) {
-          const { done, value: chunk } = await reader.read();
-          if (done) break;
-          receivedBytes += chunk.byteLength;
-          if (receivedBytes > MAX_INPUT_BYTES) {
-            await reader.cancel();
-            throw new Error("This file is larger than the 50 MB limit.");
+        if (selectedFile) {
+          showConverterMessage("Reading " + selectedFile.name + " from your device…");
+          inputBytes = new Uint8Array(await selectedFile.arrayBuffer());
+        } else {
+          showConverterMessage("Connecting to the media URL…");
+          const response = await fetch(mediaUrl.href, { method: "GET", mode: "cors" });
+          if (!response.ok) throw new Error("The media server returned HTTP " + response.status + ".");
+          const contentType = (response.headers.get("content-type") || "").toLowerCase();
+          if (contentType.includes("text/html")) throw new Error("That link opens a webpage, not a direct media-file URL.");
+          if (!response.body) throw new Error("This browser could not read the media response.");
+
+          const pathPart = mediaUrl.pathname.split("/").pop() || "";
+          const urlExtension = (pathPart.match(/\.([a-z0-9]{2,5})$/i) || [])[1];
+          inputExtension = extensionFrom(urlExtension ? "media." + urlExtension : "", contentType);
+          sourceName = pathPart || "downloaded-media." + inputExtension;
+
+          const reader = response.body.getReader();
+          const chunks = [];
+          let received = 0;
+          const total = Number(response.headers.get("content-length") || 0);
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.byteLength;
+            if (total > 0) {
+              const percent = Math.min(99, Math.round(received / total * 100));
+              showConverterMessage("Downloading media… " + percent + "% (" + (received / 1048576).toFixed(1) + " MB)");
+            } else {
+              showConverterMessage("Downloading media… " + (received / 1048576).toFixed(1) + " MB");
+            }
           }
-          chunks.push(chunk);
-        }
-        if (!receivedBytes) throw new Error("The media URL returned an empty file.");
-        const mediaBuffer = new Uint8Array(receivedBytes);
-        let bufferOffset = 0;
-        for (const chunk of chunks) {
-          mediaBuffer.set(chunk, bufferOffset);
-          bufferOffset += chunk.byteLength;
+          if (!received) throw new Error("The media URL returned an empty file.");
+          inputBytes = new Uint8Array(received);
+          let offset = 0;
+          for (const chunk of chunks) {
+            inputBytes.set(chunk, offset);
+            offset += chunk.byteLength;
+          }
         }
 
-        const pathPart = mediaUrl.pathname.split("/").pop() || "";
-        const foundExtension = (pathPart.match(/\\.([a-z0-9]{2,5})$/i) || [])[1];
-        const mimeExtensions = {
-          "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov",
-          "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav",
-          "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/flac": "flac"
-        };
-        const inputExtension = (foundExtension || mimeExtensions[contentType.split(";")[0]] || "").toLowerCase();
-        const supportedExtensions = ["mp4", "webm", "mov", "m4v", "mp3", "wav", "m4a", "aac", "ogg", "flac", "mkv", "avi"];
-        if (!supportedExtensions.includes(inputExtension)) {
-          throw new Error("Unsupported media type. Use a direct MP4, WebM, MOV, MP3, WAV, M4A, AAC, OGG, FLAC, MKV or AVI link.");
-        }
+        if (!inputBytes?.length) throw new Error("The selected media file is empty.");
         const inputName = "nexar_input." + inputExtension;
         const outputName = "nexar_converted." + outputFormat;
-
         const ffmpeg = await ffmpegReady;
-        showConverterMessage("Preparing your media file…");
-        await ffmpeg.writeFile(inputName, new Uint8Array(mediaBuffer));
+        showConverterMessage("Preparing media (" + (inputBytes.byteLength / 1048576).toFixed(1) + " MB)…");
+        await ffmpeg.writeFile(inputName, inputBytes);
+        inputBytes = null;
 
-        activeProgressUpdate = percent => {
-          showConverterMessage("Converting in your browser… " + percent + "%");
-        };
-
+        activeProgressUpdate = percent => showConverterMessage("Converting in your browser… " + percent + "%");
         showConverterMessage("Converting to " + outputFormat.toUpperCase() + "…");
         if (outputFormat === "mp3") {
           await ffmpeg.exec(["-i", inputName, "-vn", "-map", "0:a:0", "-c:a", "libmp3lame", "-b:a", "192k", outputName]);
@@ -2539,16 +2567,19 @@ if (chatMessages) showWelcome();
         done.textContent = "Conversion complete! Your " + outputFormat.toUpperCase() + " file is ready.";
         const download = document.createElement("a");
         download.href = activeObjectUrl;
-        download.download = outputName;
-        download.textContent = "↓ Download " + outputName;
+        download.download = "nexar_" + (outputFormat === "mp3" ? "audio.mp3" : "video.mp4");
+        download.textContent = "↓ Download " + download.download;
         download.className = "converter-download-link";
         result.append(done, download);
       } catch (error) {
         const message = error?.message || "Conversion failed.";
         const corsHint = /failed to fetch|networkerror|cors/i.test(message)
-          ? " The source server may block browser access (CORS), or the link may not be a direct media file."
+          ? " The source website may block browser access (CORS), or the link may not be a direct media file."
           : "";
-        showConverterMessage(message + corsHint + " Try a permitted direct media URL under 50 MB.");
+        const memoryHint = /memory|allocation|out of bounds|abort/i.test(message)
+          ? " This file may be too large for the memory available in your browser."
+          : "";
+        showConverterMessage(message + corsHint + memoryHint + " Try a direct media link or a smaller file you have permission to use.");
       } finally {
         activeProgressUpdate = null;
         convertButton.disabled = false;
