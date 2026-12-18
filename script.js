@@ -112,9 +112,9 @@ const GUEST_SESSION_KEY = "nexar_guest_session";
 
 function setAuthMode() {
   authMode = "guest";
-  if ($("auth-title")) $("auth-title").textContent = "Sign in to NEXAR AI";
+  if ($("auth-title")) $("auth-title").textContent = "Welcome to NEXAR AI";
   if ($("auth-description")) $("auth-description").textContent =
-    "Enter any password with at least 8 characters to continue in demo mode. No email or Supabase account is required.";
+    "Enter a display name to continue. Guest access is stored only in this browser.";
   if ($("auth-submit")) $("auth-submit").textContent = "Continue →";
 
   document.querySelector('label[for="authEmail"]')?.classList.add("hidden");
@@ -122,21 +122,22 @@ function setAuthMode() {
     authEmail.classList.add("hidden");
     authEmail.required = false;
   }
-  document.querySelector('label[for="authPassword"]')?.classList.remove("hidden");
-  authPassword?.closest(".password-field")?.classList.remove("hidden");
+
+  document.querySelector('label[for="authPassword"]')?.classList.add("hidden");
+  authPassword?.closest(".password-field")?.classList.add("hidden");
   if (authPassword) {
-    authPassword.required = true;
-    authPassword.minLength = 8;
-    authPassword.placeholder = "Enter at least 8 characters";
-    authPassword.autocomplete = "off";
+    authPassword.required = false;
+    authPassword.value = "";
   }
+
   $("authNameLabel")?.classList.remove("hidden");
   if (authName) {
     authName.classList.remove("hidden");
-    authName.required = false;
-    authName.placeholder = "Your name (optional)";
+    authName.required = true;
+    authName.placeholder = "What should NEXAR call you?";
     authName.autocomplete = "name";
   }
+
   document.querySelector(".auth-switch-row")?.classList.add("hidden");
   if (authError) authError.textContent = "";
 }
@@ -170,24 +171,25 @@ if (authForm) authForm.noValidate = true;
 authForm?.addEventListener("submit", event => {
   event.preventDefault();
   event.stopPropagation();
-  const password = authPassword?.value || "";
-  if (password.length < 8) {
-    if (authError) authError.textContent = "Enter at least 8 characters to continue.";
-    authPassword?.focus();
+
+  const name = authName?.value.trim().slice(0, 40) || "";
+  if (!name) {
+    if (authError) authError.textContent = "Please enter a display name to continue.";
+    authName?.focus();
     return;
   }
 
-  const name = authName?.value.trim().slice(0, 40) || "NEXAR User";
-  const guest = { name, email: "Local demo session" };
+  const guest = { name, email: "Guest session" };
   try {
     localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(guest));
   } catch {
     // Continue in this tab even if browser storage is unavailable.
   }
+
   try {
     showDashboard(guest);
   } catch (error) {
-    console.error("NEXAR demo sign-in failed:", error);
+    console.error("NEXAR guest access failed:", error);
     if (authError) authError.textContent = "Could not open the workspace. Please refresh and try again.";
   }
 });
