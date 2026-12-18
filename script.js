@@ -565,6 +565,107 @@ function parseEmailDraft(text) {
   return null;
 }
 
+// NEXAR MEMORY 1.0 — optional, user-managed browser memory
+const NEXAR_MEMORY_KEY = "nexar_memory_v1";
+const NEXAR_MEMORY_ENABLED_KEY = "nexar_memory_enabled_v1";
+function getNexarMemories() {
+  try {
+    const value = JSON.parse(localStorage.getItem(NEXAR_MEMORY_KEY) || "[]");
+    return Array.isArray(value) ? value.filter(x => typeof x === "string").slice(0, 10) : [];
+  } catch { return []; }
+}
+function getMemoryEnhancedPrompt(message) {
+  if (localStorage.getItem(NEXAR_MEMORY_ENABLED_KEY) !== "true") return message;
+  const memories = getNexarMemories();
+  if (!memories.length) return message;
+  return "User-approved saved memories (use only when relevant):\n" +
+    memories.map((item, index) => (index + 1) + ". " + item).join("\n") +
+    "\n\nCurrent user message: " + message;
+}
+function renderNexarMemoryList(list, status) {
+  const memories = getNexarMemories();
+  list.replaceChildren();
+  if (!memories.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "No memories saved yet.";
+    list.appendChild(empty);
+  }
+  memories.forEach((memory, index) => {
+    const row = document.createElement("div");
+    row.className = "nexar-memory-item";
+    const value = document.createElement("span");
+    value.textContent = memory;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+      const current = getNexarMemories();
+      current.splice(index, 1);
+      localStorage.setItem(NEXAR_MEMORY_KEY, JSON.stringify(current));
+      renderNexarMemoryList(list, status);
+    });
+    row.append(value, remove);
+    list.appendChild(row);
+  });
+  const count = document.getElementById("nexarMemoryCount");
+  if (count) count.textContent = memories.length + "/10";
+}
+function openNexarMemory() {
+  let modal = document.getElementById("nexarMemoryModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "nexarMemoryModal";
+    modal.className = "nexar-memory-overlay";
+    modal.innerHTML = "<section class='nexar-memory-card' role='dialog' aria-modal='true'><button type='button' id='nexarMemoryClose' class='nexar-memory-close'>×</button><div class='nexar-memory-mark'>∞</div><h2>NEXAR Memory</h2><p>Save useful details NEXAR BOT can use in future chats on this browser.</p><label class='nexar-memory-toggle'><input id='nexarMemoryEnabled' type='checkbox'> Enable memory</label><p class='nexar-memory-privacy'>Memory is off until enabled. Saved details stay in this browser. When enabled, relevant memories are included with your chat message for the AI to use. Never save passwords, private contact details or secrets.</p><label for='nexarMemoryInput'>Add a memory</label><textarea id='nexarMemoryInput' maxlength='180' rows='3' placeholder='Example: I prefer simple step-by-step explanations.'></textarea><button type='button' id='nexarMemoryAdd' class='nexar-memory-add'>Save memory</button><div class='nexar-memory-list-heading'>Saved memories <span id='nexarMemoryCount'></span></div><div id='nexarMemoryList' class='nexar-memory-list'></div><button type='button' id='nexarMemoryClear' class='nexar-memory-clear'>Clear all memories</button><p id='nexarMemoryStatus' aria-live='polite'></p></section>";
+    document.body.appendChild(modal);
+    const list = modal.querySelector("#nexarMemoryList");
+    const status = modal.querySelector("#nexarMemoryStatus");
+    modal.querySelector("#nexarMemoryClose").addEventListener("click", () => modal.classList.remove("open"));
+    modal.addEventListener("click", event => { if (event.target === modal) modal.classList.remove("open"); });
+    modal.querySelector("#nexarMemoryEnabled").addEventListener("change", event => {
+      localStorage.setItem(NEXAR_MEMORY_ENABLED_KEY, String(event.target.checked));
+    });
+    modal.querySelector("#nexarMemoryAdd").addEventListener("click", () => {
+      const input = modal.querySelector("#nexarMemoryInput");
+      const value = input.value.trim().replace(/\s+/g, " ");
+      const items = getNexarMemories();
+      if (!value) { status.textContent = "Type a memory first."; return; }
+      if (items.length >= 10) { status.textContent = "Maximum 10 memories. Remove one first."; return; }
+      if (items.some(item => item.toLowerCase() === value.toLowerCase())) { status.textContent = "That memory is already saved."; return; }
+      items.push(value);
+      localStorage.setItem(NEXAR_MEMORY_KEY, JSON.stringify(items));
+      input.value = "";
+      status.textContent = "Saved in this browser.";
+      renderNexarMemoryList(list, status);
+    });
+    modal.querySelector("#nexarMemoryClear").addEventListener("click", () => {
+      if (!confirm("Clear every NEXAR memory saved in this browser?")) return;
+      localStorage.removeItem(NEXAR_MEMORY_KEY);
+      status.textContent = "All memories cleared from this browser.";
+      renderNexarMemoryList(list, status);
+    });
+    const style = document.createElement("style");
+    style.textContent = ".nexar-memory-overlay{display:none;position:fixed;inset:0;z-index:5000;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.8)}.nexar-memory-overlay.open{display:flex}.nexar-memory-card{position:relative;width:min(520px,100%);max-height:90vh;overflow:auto;padding:26px;background:#111722;color:#f4f6fa;border:1px solid #343b48;border-radius:20px}.nexar-memory-close{position:absolute;right:14px;top:10px;background:transparent;color:white;border:0;font-size:28px}.nexar-memory-mark{color:#baff45;font-size:34px}.nexar-memory-card p{color:#aab3c2;font-size:13px;line-height:1.6}.nexar-memory-privacy{padding:10px;background:rgba(186,255,69,.07);border-radius:10px}.nexar-memory-toggle{display:flex;gap:10px;align-items:center;margin:16px 0}.nexar-memory-card label[for=nexarMemoryInput]{display:block;margin:14px 0 7px}.nexar-memory-card textarea{width:100%;padding:12px;background:#090d14;color:white;border:1px solid #343b48;border-radius:10px}.nexar-memory-add,.nexar-memory-clear{margin-top:10px;padding:10px 14px;border-radius:9px}.nexar-memory-add{background:#baff45;color:#10150a;border:0;font-weight:bold}.nexar-memory-clear{background:transparent;color:#ffaaaa;border:1px solid #744}.nexar-memory-list-heading{display:flex;justify-content:space-between;margin-top:20px;font-weight:bold}.nexar-memory-item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #343b48;font-size:13px}.nexar-memory-item span{overflow-wrap:anywhere}.nexar-memory-item button{background:transparent;color:#ffaaaa;border:0}";
+    document.head.appendChild(style);
+  }
+  const enabled = modal.querySelector("#nexarMemoryEnabled");
+  enabled.checked = localStorage.getItem(NEXAR_MEMORY_ENABLED_KEY) === "true";
+  renderNexarMemoryList(modal.querySelector("#nexarMemoryList"), modal.querySelector("#nexarMemoryStatus"));
+  modal.classList.add("open");
+}
+function initNexarMemory() {
+  const newChat = document.getElementById("newChatButton");
+  if (!newChat || document.getElementById("nexarMemoryButton")) return;
+  const button = document.createElement("button");
+  button.id = "nexarMemoryButton";
+  button.type = "button";
+  button.className = "sidebar-link";
+  button.textContent = "🧠 NEXAR Memory";
+  button.addEventListener("click", openNexarMemory);
+  newChat.insertAdjacentElement("afterend", button);
+}
+initNexarMemory();
+
 // SEND MESSAGE
 async function sendMessage(userText) {
   const typedText = (userText || "").trim();
@@ -583,6 +684,7 @@ async function sendMessage(userText) {
   const aiRequestMessage = emailDraftRequest
     ? "Create a complete email draft based on this user's request. If the user provided a subject, use that subject exactly (only trim surrounding spaces); do not replace it. If no subject was provided, create a clear, suitable subject. Write the email body to the specified recipient and match the requested tone and purpose. Return ONLY valid JSON with exactly two string fields: subject and body. Do not include markdown fences or extra text. Do not send the email. User request: " + text
     : text;
+  const memoryEnhancedMessage = getMemoryEnhancedPrompt(aiRequestMessage);
 
   const visibleText = fileNames.length
     ? text + "\n\n📎 " + fileNames.join(", ")
@@ -618,7 +720,7 @@ async function sendMessage(userText) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        message: aiRequestMessage,
+        message: memoryEnhancedMessage,
         history: previousHistory,
         files: requestFiles.map(file => ({
           name: file.name,
