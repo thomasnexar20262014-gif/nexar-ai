@@ -874,30 +874,68 @@
       </section>
 
 
-      <!-- DASHBOARD: DOCUMENT STUDIO -->
+      <!-- DASHBOARD: PROFESSIONAL DOCUMENT STUDIO -->
       <section class="dashboard-view hidden" id="documentsDashboard">
-        <div class="studio-dashboard">
-          <div class="eyebrow">NEXAR PRODUCTIVITY LAB</div>
-          <h1>Document <span class="gradient-text">Studio</span></h1>
-          <p>Manage, read and understand your documents.</p>
+        <div class="studio-dashboard document-studio-shell">
+          <div class="document-studio-topline">
+            <div>
+              <div class="eyebrow">NEXAR PRODUCTIVITY LAB</div>
+              <h1>Document <span class="gradient-text">Studio</span></h1>
+              <p class="document-studio-subtitle">Read, understand and work with your documents using NEXAR AI.</p>
+            </div>
+            <div class="document-studio-status"><span></span> DOCUMENT WORKSPACE</div>
+          </div>
 
-          <div class="studio-workspace">
-            <label for="documentInput">Choose a document</label>
-            <input type="file" id="documentInput" accept=".pdf,.docx,.txt,.md,.csv,.json">
+          <div class="document-studio-grid">
+            <div class="document-main-panel">
+              <div class="document-panel-heading">
+                <div><span class="document-panel-icon">▤</span><strong>Import a document</strong></div>
+                <span class="document-panel-step">01 / UPLOAD</span>
+              </div>
+              <label class="document-upload-zone" for="documentInput" id="documentDropZone">
+                <span class="document-upload-icon">↑</span>
+                <strong>Choose a file to get started</strong>
+                <span>Click to browse your device</span>
+                <small>PDF · DOCX · TXT · MD · CSV · JSON · HTML · XML · LOG · Up to 5 MB</small>
+              </label>
+              <input type="file" id="documentInput" class="document-file-input" accept=".pdf,.docx,.txt,.md,.csv,.json,.html,.xml,.log">
+              <div class="document-selected-file" id="documentSelectedFile" aria-live="polite">
+                <span>▤</span><span id="documentFileName">No document selected</span>
+              </div>
 
-            <div class="studio-actions">
-              <button class="btn btn-primary" id="readDocumentButton">
-                Read document
-              </button>
-              <button class="btn btn-outline" id="summarizeDocumentButton">
-                Summarize
-              </button>
+              <div class="document-action-row">
+                <button class="btn btn-primary" id="readDocumentButton" type="button" disabled>▤ Read document</button>
+                <button class="btn btn-outline" id="summarizeDocumentButton" type="button" disabled>✦ Summarize with AI</button>
+                <button class="btn btn-outline" id="clearDocumentButton" type="button">Clear</button>
+              </div>
+              <p class="document-helper-note"><span>ⓘ</span> Files are read in your browser. Summarizing sends extracted text to NEXAR AI chat.</p>
             </div>
 
-            <div class="studio-result" id="documentResult">
-              <span>▤</span>
-              <p>Your document content will appear here.</p>
+            <aside class="document-side-column">
+              <div class="document-side-card">
+                <div class="document-side-icon">✧</div>
+                <h3>Document tools</h3>
+                <ul>
+                  <li><span>01</span> Extract readable text</li>
+                  <li><span>02</span> Summarize key points</li>
+                  <li><span>03</span> Review notes and content</li>
+                  <li><span>04</span> Save extracted text</li>
+                </ul>
+              </div>
+              <div class="document-side-card document-tip-card">
+                <span class="document-tip-label">SUPPORTED FILES</span>
+                <p>Text-based PDFs and Word documents are supported. Scanned image-only PDFs may not contain extractable text.</p>
+              </div>
+            </aside>
+          </div>
+
+          <div class="document-preview-panel">
+            <div class="document-preview-heading">
+              <div><strong>Document preview</strong><span id="documentPreviewMeta">Your extracted text will appear here.</span></div>
+              <button class="document-copy-button" id="copyDocumentButton" type="button" disabled>Copy text</button>
+              <button class="document-copy-button" id="downloadDocumentButton" type="button" disabled>↓ Download .txt</button>
             </div>
+            <div class="document-preview-content" id="documentResult" aria-live="polite">Upload a document, then select “Read document” to preview its contents here.</div>
           </div>
         </div>
       </section>
