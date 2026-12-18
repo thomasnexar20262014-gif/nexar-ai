@@ -2423,11 +2423,10 @@ if (chatMessages) showWelcome();
   });
 
   // =====================================
-  // LYRICS TO MUSIC — free external renderer
-  // Prepare a structured brief and open HeartMuLa.
-  // NEXAR does not claim to render audio itself.
+  // LYRICS TO MUSIC — ACE MUSIC API
+  // API key stays server-side in Cloudflare Worker secrets.
+  // Generation is billable; user must explicitly confirm.
   // =====================================
-
   (() => {
     const lyricsInput = document.getElementById("musicLyrics");
     const genreInput = document.getElementById("musicGenre");
@@ -2438,60 +2437,52 @@ if (chatMessages) showWelcome();
     const copyButton = document.getElementById("copyMusicBriefButton");
     const result = document.getElementById("musicResult");
     if (!lyricsInput || !generateButton || !copyButton || !result) return;
-
+    const caption = () => [genreInput.value,
+      languageInput.value === "Keep the language of the supplied lyrics" ? "" : languageInput.value + " lyrics",
+      moodInput.value, vocalInput.value,
+      "catchy melody, professional arrangement, clear studio-quality production"].filter(Boolean).join(", ");
     function buildMusicBrief() {
       const lyrics = lyricsInput.value.trim();
-      if (!lyrics) return "";
-      return [
-        "Create a complete original song using the exact lyrics below.",
-        "Genre / style: " + genreInput.value + ".",
-        "Lyrics language: " + languageInput.value + ".",
-        "Mood: " + moodInput.value + ".",
-        "Vocal direction: " + vocalInput.value + ".",
-        "Create a memorable melody, suitable accompaniment, clear vocals, and a polished mix.",
-        "Keep the supplied lyrics unchanged unless a tiny adjustment is required for singing.",
-        "",
-        "LYRICS:",
-        lyrics
-      ].join("\n");
+      return lyrics ? "Style: " + caption() + "\n\nLyrics:\n" + lyrics : "";
     }
-
-    async function copyBrief() {
+    copyButton.addEventListener("click", async () => {
       const brief = buildMusicBrief();
-      if (!brief) {
-        result.textContent = "Please add your lyrics first.";
-        lyricsInput.focus();
-        return false;
+      if (!brief) { result.textContent = "Please add your lyrics first."; lyricsInput.focus(); return; }
+      try { await navigator.clipboard.writeText(brief); result.textContent = "Your song lyrics and style brief have been copied."; }
+      catch { result.textContent = "Clipboard access was blocked. Select and copy your lyrics manually."; }
+    });
+    async function pollSong(taskId) {
+      for (let attempt = 0; attempt < 120; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        const response = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "check_music", taskId }) });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || "Could not check song status.");
+        if (data.status === "succeeded" && data.audioUrl) {
+          result.innerHTML = "";
+          const title = document.createElement("p"); title.textContent = "Your song is ready!";
+          const audio = document.createElement("audio"); audio.controls = true; audio.src = data.audioUrl; audio.style.width = "100%";
+          const link = document.createElement("a"); link.href = data.audioUrl; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Download song";
+          result.append(title, audio, link); return;
+        }
+        if (data.status === "failed") throw new Error(data.error || "Song generation failed. Failed tasks are not charged.");
+        result.textContent = "Creating your song… " + data.status + ". Please keep this page open.";
       }
-      try {
-        await navigator.clipboard.writeText(brief);
-        result.textContent = "Your lyrics and music style have been copied. Paste them into HeartMuLa to generate your song.";
-        return true;
-      } catch (error) {
-        result.textContent = "Clipboard access was blocked. Select and copy your lyrics manually, then paste them into HeartMuLa.";
-        return false;
-      }
+      throw new Error("This song is taking longer than expected. Your task may still be running; try checking again later.");
     }
-
-    copyButton.addEventListener("click", copyBrief);
-
     generateButton.addEventListener("click", async () => {
-      const brief = buildMusicBrief();
-      if (!brief) {
-        result.textContent = "Please add your lyrics first.";
-        lyricsInput.focus();
-        return;
-      }
-      // Open synchronously from the click so popup blockers are less likely to block it.
-      const musicWindow = window.open("https://heartmula.com/", "_blank", "noopener,noreferrer");
-      const copied = await copyBrief();
-      if (!musicWindow) {
-        result.textContent = copied
-          ? "Your song brief is copied. Your browser blocked the new tab; use the Open HeartMuLa link below."
-          : "Your browser blocked the new tab. Copy your lyrics manually and use the Open HeartMuLa link below.";
-      } else if (copied) {
-        result.textContent = "Song brief copied! HeartMuLa opened in a new tab. Paste the brief into its song generator and create your track.";
-      }
+      const lyrics = lyricsInput.value.trim();
+      if (!lyrics) { result.textContent = "Please add your lyrics first."; lyricsInput.focus(); return; }
+      if (lyrics.length > 5000) { result.textContent = "Lyrics must be 5,000 characters or fewer."; return; }
+      if (!window.confirm("ACE Music charges your API balance for each successful song. This action may cost money. Continue only with permission from a parent or guardian. Generate one song now?")) return;
+      generateButton.disabled = true; generateButton.textContent = "♫ Starting…"; result.textContent = "Submitting your song request…";
+      try {
+        const response = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "generate_music", lyrics, caption: caption(), model: "acemusic1.1-preview" }) });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || "ACE Music could not accept the request.");
+        result.textContent = "Song request accepted. Estimated charge: " + (data.priceUsd ? "$" + data.priceUsd : "shown in your ACE Music account") + ". Generating…";
+        await pollSong(data.taskId);
+      } catch (error) { result.textContent = "Music error: " + (error.message || "Please try again."); }
+      finally { generateButton.disabled = false; generateButton.textContent = "♫ Generate song"; }
     });
   })();
 
