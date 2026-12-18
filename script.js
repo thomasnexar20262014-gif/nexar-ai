@@ -2897,8 +2897,8 @@ if (chatMessages) showWelcome();
         const detail = String(description || labels[action]).slice(0, 240);
         const approved = window.confirm(
           "NEXAR BOT wants permission to " + labels[action].toLowerCase() +
-          (detail ? ":\\n\\n" + detail : "") +
-          "\\n\\nAllow this action?"
+          (detail ? ":\n\n" + detail : "") +
+          "\n\nAllow this action?"
         );
         if (!approved) return { allowed: false, reason: "user_declined" };
       }
