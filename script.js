@@ -2933,12 +2933,12 @@ if (chatMessages) showWelcome();
 
   syncControls();
 })();
-\n
+
 /* =========================================
    NEXAR BOT — GMAIL READ-ONLY CONNECTION
 ========================================= */
 (() => {
-  const API = API_URL.replace(/\\/$/, "");
+  const API = API_URL.replace(/\/$/, "");
   const SESSION_KEY = "nexar_gmail_session_v1";
   const connectButton = document.getElementById("gmailConnectButton");
   const status = document.getElementById("gmailConnectStatus");
