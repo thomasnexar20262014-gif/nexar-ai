@@ -2278,3 +2278,38 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   #chatForm .composer-hint { max-width:46%; line-height:1.35; }
   #chatForm .composer-round-action { width:34px !important; height:34px !important; min-width:34px !important; min-height:34px !important; }
 }
+
+
+/* NEXAR URL converter source picker */
+.converter-or-divider {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:18px 0;
+  color:var(--muted,#9aa0aa);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:1.5px;
+}
+.converter-or-divider::before,.converter-or-divider::after {
+  content:"";
+  height:1px;
+  flex:1;
+  background:rgba(255,255,255,.12);
+}
+.converter-source-hint {
+  margin:8px 0 14px;
+  color:var(--muted,#9aa0aa);
+  font-size:12px;
+  overflow-wrap:anywhere;
+}
+#mediaFileInput {
+  display:block;
+  width:100%;
+  max-width:100%;
+  padding:12px;
+  color:var(--text,#f4f5f7);
+  background:rgba(255,255,255,.035);
+  border:1px dashed rgba(186,255,69,.35);
+  border-radius:12px;
+}
