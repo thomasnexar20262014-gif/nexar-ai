@@ -2158,3 +2158,20 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   font-size: 12px;
   line-height: 1.55;
 }
+
+
+/* Supabase sign-in / sign-up switch */
+.auth-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  color: var(--muted, #9aa0aa);
+  font-size: 13px;
+}
+.auth-switch-row .btn {
+  padding: 4px 8px;
+  min-height: 30px;
+}
