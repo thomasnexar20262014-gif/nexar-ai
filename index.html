@@ -706,44 +706,39 @@
           <div class="studio-workspace">
 
             <label for="speechText">Enter your text</label>
-            <textarea id="speechText" rows="6" placeholder="Type something you want NEXAR AI to speak..."></textarea>
+            <textarea id="speechText" rows="7" maxlength="1800" placeholder="Type or paste text to turn it into an MP3..."></textarea>
+            <div class="studio-note" id="speechCharCount">0 / 1,800 characters</div>
 
             <div class="studio-options">
               <div>
-                <label for="speechVoice">Voice</label>
+                <label for="speechVoice">AI voice</label>
                 <select id="speechVoice">
-                  <option value="default">Default voice</option>
+                  <option value="af_heart">Heart — American female</option>
+                  <option value="af_bella">Bella — American female</option>
+                  <option value="af_nicole">Nicole — American female</option>
+                  <option value="am_adam">Adam — American male</option>
+                  <option value="am_michael">Michael — American male</option>
+                  <option value="bf_emma">Emma — British female</option>
+                  <option value="bm_george">George — British male</option>
                 </select>
               </div>
-
               <div>
-                <label for="speechRate">Speaking speed</label>
-                <select id="speechRate">
-                  <option value="0.75">Slow</option>
-                  <option value="1" selected>Normal</option>
-                  <option value="1.25">Fast</option>
-                  <option value="1.5">Very fast</option>
-                </select>
+                <label>Output format</label>
+                <div class="studio-note">MP3 audio · 128 kbps</div>
               </div>
             </div>
 
             <div class="studio-actions">
-              <button class="btn btn-primary" id="generateSpeechButton">
-                🔊 Speak text
-              </button>
-              <button class="btn btn-outline" id="stopSpeechButton">
-                Stop
-              </button>
+              <button class="btn btn-primary" id="generateSpeechButton">🎧 Generate MP3</button>
+              <button class="btn btn-outline" id="stopSpeechButton">Stop</button>
             </div>
 
-            <div class="studio-result" id="speechResult">
+            <div class="studio-result" id="speechResult" aria-live="polite">
               <span>🎙</span>
-              <p>Your speech controls will appear here.</p>
+              <p>Your generated MP3 will appear here.</p>
             </div>
-
-            <p class="studio-note">
-              This studio will use available browser speech features first.
-            </p>
+            <div id="speechAudioOutput" class="hidden"></div>
+            <p class="studio-note">Runs on your device after the first model download. The first download is about 90 MB and may take a few minutes. No paid API calls.</p>
 
           </div>
         </div>
