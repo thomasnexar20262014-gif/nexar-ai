@@ -3001,38 +3001,131 @@ if (chatMessages) showWelcome();
   // DOCUMENT STUDIO
   // =====================================
 
-  document.getElementById("readDocumentButton")?.addEventListener("click", () => {
-    const input = document.getElementById("documentInput");
+  (() => {
+    const fileInput = document.getElementById("documentInput");
+    const readButton = document.getElementById("readDocumentButton");
+    const summarizeButton = document.getElementById("summarizeDocumentButton");
+    const clearButton = document.getElementById("clearDocumentButton");
+    const copyButton = document.getElementById("copyDocumentButton");
+    const downloadButton = document.getElementById("downloadDocumentButton");
     const result = document.getElementById("documentResult");
+    const fileName = document.getElementById("documentFileName");
+    const selectedFile = document.getElementById("documentSelectedFile");
+    const previewMeta = document.getElementById("documentPreviewMeta");
+    const dropZone = document.getElementById("documentDropZone");
+    let extractedDocument = null;
 
-    if (!input || !result) return;
-
-    const text = input.value.trim();
-
-    result.textContent = text
-      ? text
-      : "Paste document text above to read it here.";
-  });
-
-  document.getElementById("summarizeDocumentButton")?.addEventListener("click", () => {
-    const input = document.getElementById("documentInput");
-    const text = input?.value.trim();
-
-    if (!text) {
-      document.getElementById("documentResult").textContent =
-        "Paste document text first.";
-      return;
+    function setStatus(message) {
+      if (result) result.textContent = message;
+    }
+    function setDocumentReady(ready) {
+      if (readButton) readButton.disabled = !ready;
+      if (summarizeButton) summarizeButton.disabled = !ready;
+      if (copyButton) copyButton.disabled = !ready || !extractedDocument;
+      if (downloadButton) downloadButton.disabled = !ready || !extractedDocument;
+    }
+    function resetDocument() {
+      extractedDocument = null;
+      if (fileInput) fileInput.value = "";
+      if (fileName) fileName.textContent = "No document selected";
+      selectedFile?.classList.remove("is-ready");
+      if (previewMeta) previewMeta.textContent = "Your extracted text will appear here.";
+      setStatus("Upload a document, then select “Read document” to preview its contents here.");
+      setDocumentReady(false);
     }
 
-    if (typeof sendMessage === "function") {
-      document.getElementById("messageInput").value =
-        "Summarize this document clearly. Include its main ideas and important points:\n\n" +
-        text.slice(0, 20000);
+    fileInput?.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      extractedDocument = null;
+      setDocumentReady(false);
+      if (!file) {
+        resetDocument();
+        return;
+      }
+      if (fileName) fileName.textContent = file.name;
+      selectedFile?.classList.add("is-ready");
+      if (previewMeta) previewMeta.textContent = "File selected · ready to read";
+      setStatus("File selected. Click “Read document” to extract its text.");
+      if (readButton) readButton.disabled = false;
+    });
 
+    dropZone?.addEventListener("dragover", event => {
+      event.preventDefault();
+      dropZone.classList.add("is-dragover");
+    });
+    ["dragleave", "drop"].forEach(type => dropZone?.addEventListener(type, event => {
+      event.preventDefault();
+      dropZone.classList.remove("is-dragover");
+    }));
+    dropZone?.addEventListener("drop", event => {
+      const file = event.dataTransfer?.files?.[0];
+      if (!file || !fileInput) return;
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      fileInput.files = transfer.files;
+      fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    readButton?.addEventListener("click", async () => {
+      const file = fileInput?.files?.[0];
+      if (!file) return setStatus("Choose a document first.");
+      readButton.disabled = true;
+      readButton.textContent = "Reading…";
+      setStatus("Extracting text from " + file.name + "…");
+      try {
+        if (typeof readAttachedFile !== "function") throw new Error("The document reader is unavailable. Refresh and try again.");
+        extractedDocument = await readAttachedFile(file);
+        setStatus(extractedDocument.text);
+        if (previewMeta) previewMeta.textContent = extractedDocument.name + " · " + extractedDocument.text.length.toLocaleString() + " characters";
+        setDocumentReady(true);
+      } catch (error) {
+        extractedDocument = null;
+        setStatus(error?.message || "Could not read this document.");
+        if (previewMeta) previewMeta.textContent = "Could not read file";
+        setDocumentReady(false);
+      } finally {
+        readButton.disabled = !fileInput?.files?.length;
+        readButton.textContent = "▤ Read document";
+      }
+    });
+
+    summarizeButton?.addEventListener("click", () => {
+      if (!extractedDocument?.text) return setStatus("Read your document before summarizing it.");
+      const messageInput = document.getElementById("messageInput");
+      const chatForm = document.getElementById("chatForm");
+      if (!messageInput || !chatForm) return setStatus("NEXAR AI chat is unavailable. Refresh and try again.");
+      messageInput.value = "Summarize this document clearly. Include its purpose, main ideas, key facts, important dates or figures, and useful action points. Use headings and bullet points. If something is unclear, say so.\n\nDOCUMENT: " + extractedDocument.name + "\n\n" + extractedDocument.text.slice(0, 20000);
       openDashboard("assistant");
-      document.getElementById("chatForm")?.requestSubmit();
-    }
-  });
+      chatForm.requestSubmit();
+    });
+
+    copyButton?.addEventListener("click", async () => {
+      if (!extractedDocument?.text) return;
+      try {
+        await navigator.clipboard.writeText(extractedDocument.text);
+        copyButton.textContent = "Copied!";
+        setTimeout(() => { copyButton.textContent = "Copy text"; }, 1600);
+      } catch {
+        setStatus("Clipboard access was blocked by your browser. Select the preview text and copy it manually.");
+      }
+    });
+
+    downloadButton?.addEventListener("click", () => {
+      if (!extractedDocument?.text) return;
+      const blob = new Blob([extractedDocument.text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = (extractedDocument.name.replace(/\.[^.]+$/, "") || "nexar-document") + "-extracted.txt";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    clearButton?.addEventListener("click", resetDocument);
+    setDocumentReady(false);
+  })();
 
   // =====================================
   // CODE STUDIO
