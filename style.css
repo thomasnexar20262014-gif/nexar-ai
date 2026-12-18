@@ -2463,3 +2463,56 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .gmail-preview-item{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:start}
 .gmail-preview-item small,.gmail-preview-item span{grid-column:2}
 .gmail-message-select{grid-row:1 / span 3;align-self:center;accent-color:#baff45}
+
+
+/* =====================================
+   LYRICS TO MUSIC STUDIO
+===================================== */
+.music-generator-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.music-generator-workspace > label {
+  color: #cbd2dd;
+  font-size: 13px;
+  font-weight: 700;
+}
+#musicLyrics {
+  width: 100%;
+  min-height: 220px;
+  padding: 14px 16px;
+  color: var(--text);
+  background: #0b1018;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  outline: none;
+  resize: vertical;
+  line-height: 1.7;
+}
+#musicLyrics:focus {
+  border-color: rgba(186,255,69,.55);
+  box-shadow: 0 0 0 3px rgba(186,255,69,.08);
+}
+.music-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.music-generator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.music-free-note a {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--green);
+  font-weight: 700;
+  text-decoration: none;
+}
+.music-free-note a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 650px) {
+  .music-options { grid-template-columns: 1fr; }
+  .music-generator-actions > button { width: 100%; }
+}
