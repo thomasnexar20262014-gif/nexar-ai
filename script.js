@@ -538,7 +538,7 @@ function getEmailDraftRequest(text) {
   const asksToWrite = /\b(write|draft|compose|create|prepare)\b/i.test(text);
   const mentionsEmail = /\b(email|e-mail)\b/i.test(text);
   if (!asksToWrite || !mentionsEmail) return null;
-  const recipient = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || "";
+  // Stop at common email TLDs so a missing space before words like "with" cannot become part of the address.\n  const recipient = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.(?:co\.uk|co\.in|com|org|net|edu|gov|mil|int|in|uk|us|ca|au|de|fr|jp|io|ai|app|dev|tech|info|biz|me|xyz|online|site|store|cloud|gg|tv|news|email|pro|name|museum|travel)/i)?.[0] || "";
   return { recipient };
 }
 
