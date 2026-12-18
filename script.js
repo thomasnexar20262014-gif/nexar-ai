@@ -2960,13 +2960,13 @@ if (chatMessages) showWelcome();
     connectButton.textContent = connected ? "Refresh inbox" : "Connect Gmail ↗";
   }
 
-  async function gmailRequest(action) {
+  async function gmailRequest(action, extra = {}) {
     const sessionToken = sessionStorage.getItem(SESSION_KEY);
     if (!sessionToken) throw new Error("Connect Gmail to continue.");
     const response = await fetch(API + "/gmail/api", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, sessionToken })
+      body: JSON.stringify({ action, sessionToken, ...extra })
     });
     const result = await response.json();
     if (!response.ok || !result.success) throw new Error(result.error || "Gmail request failed.");
@@ -2985,13 +2985,18 @@ if (chatMessages) showWelcome();
     messages.forEach(message => {
       const item = document.createElement("article");
       item.className = "gmail-preview-item";
+      const pick = document.createElement("input");
+      pick.type = "checkbox";
+      pick.className = "gmail-message-select";
+      pick.value = message.id;
+      pick.setAttribute("aria-label", "Select email: " + (message.subject || "No subject"));
       const subject = document.createElement("strong");
       subject.textContent = message.subject || "(No subject)";
       const from = document.createElement("small");
       from.textContent = message.from || "Unknown sender";
       const snippet = document.createElement("span");
       snippet.textContent = message.snippet || "";
-      item.append(subject, from, snippet);
+      item.append(pick, subject, from, snippet);
       previewList.appendChild(item);
     });
   }
@@ -3002,7 +3007,7 @@ if (chatMessages) showWelcome();
     try {
       const result = await gmailRequest("messages");
       renderMessages(result.messages || []);
-      setStatus("Gmail connected. Showing up to 10 inbox previews (read-only).");
+      setStatus("Gmail connected. Select messages to manage them, or compose an email below.");
       setConnectionUi(true);
     } catch (error) {
       setStatus(error.message || "Could not load Gmail.", true);
@@ -3018,7 +3023,7 @@ if (chatMessages) showWelcome();
   async function checkConnection() {
     try {
       const result = await gmailRequest("status");
-      setStatus("Connected as " + result.email + ". Read-only access.");
+      setStatus("Connected as " + result.email + ".");
       setConnectionUi(true);
       await loadInbox();
     } catch {
@@ -3075,6 +3080,45 @@ if (chatMessages) showWelcome();
       return;
     }
     await loadInbox();
+  });
+
+
+  const sendButton = document.getElementById("gmailSendButton");
+  const trashButton = document.getElementById("gmailTrashButton");
+  sendButton?.addEventListener("click", async () => {
+    const to = document.getElementById("gmailTo")?.value.trim() || "";
+    const subject = document.getElementById("gmailSubject")?.value.trim() || "";
+    const message = document.getElementById("gmailBody")?.value.trim() || "";
+    if (!to || !subject || !message) { setStatus("Fill in the recipient, subject and message first.", true); return; }
+    if (!window.NEXARPermissions) { setStatus("NEXAR BOT permissions are unavailable.", true); return; }
+    const permission = await window.NEXARPermissions.request("send", "Send this email to " + to + " with subject: " + subject);
+    if (!permission.allowed) { setStatus("Email not sent. Enable Send permission if you want to continue.", true); return; }
+    const approved = window.confirm("FINAL REVIEW\n\nTo: " + to + "\nSubject: " + subject + "\n\nMessage:\n" + message + "\n\nSend this email now?");
+    if (!approved) { setStatus("Email was not sent."); return; }
+    sendButton.disabled = true;
+    try {
+      const result = await gmailRequest("send", {to, subject, message, confirmed:true});
+      setStatus(result.message || "Email sent.");
+      document.getElementById("gmailBody").value = "";
+    } catch (error) { setStatus(error.message || "Email could not be sent.", true); }
+    finally { sendButton.disabled = false; }
+  });
+
+  trashButton?.addEventListener("click", async () => {
+    const ids = [...previewList.querySelectorAll(".gmail-message-select:checked")].map(input => input.value);
+    if (!ids.length || ids.length > 10) { setStatus("Select between 1 and 10 inbox emails first.", true); return; }
+    if (!window.NEXARPermissions) { setStatus("NEXAR BOT permissions are unavailable.", true); return; }
+    const permission = await window.NEXARPermissions.request("delete", "Move " + ids.length + " selected email(s) to Gmail Trash. This is not permanent deletion.");
+    if (!permission.allowed) { setStatus("No emails were moved.", true); return; }
+    const approved = window.confirm("Move " + ids.length + " selected email(s) to Trash? They will not be permanently deleted.");
+    if (!approved) { setStatus("No emails were moved."); return; }
+    trashButton.disabled = true;
+    try {
+      const result = await gmailRequest("trash", {ids, confirmed:true});
+      setStatus(result.message || "Selected emails processed.");
+      await loadInbox();
+    } catch (error) { setStatus(error.message || "Could not move selected emails to Trash.", true); }
+    finally { trashButton.disabled = false; }
   });
 
   if (sessionStorage.getItem(SESSION_KEY)) checkConnection();
