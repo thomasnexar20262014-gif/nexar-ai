@@ -750,38 +750,85 @@
       </section>
 
 
-      <!-- DASHBOARD: MUSIC STUDIO -->
+      <!-- DASHBOARD: LYRICS TO MUSIC STUDIO -->
       <section class="dashboard-view hidden" id="musicDashboard">
         <div class="studio-dashboard">
           <div class="eyebrow">NEXAR CREATIVE LAB</div>
-          <h1>Music <span class="gradient-text">Studio</span></h1>
-          <p>Explore original music and sound creation.</p>
+          <h1>Lyrics to <span class="gradient-text">Music</span></h1>
+          <p>Turn your original lyrics into a complete song with vocals and accompaniment.</p>
 
-          <div class="studio-workspace">
-            <label for="musicPrompt">Describe your music</label>
-            <textarea id="musicPrompt" rows="5" placeholder="Example: Energetic electronic racing music with cinematic drums..."></textarea>
+          <div class="studio-workspace music-generator-workspace">
+            <label for="musicLyrics">Your lyrics</label>
+            <textarea id="musicLyrics" rows="9" placeholder="Paste your song lyrics here...&#10;&#10;[Verse 1]&#10;Write your lyrics...&#10;&#10;[Chorus]&#10;Your chorus goes here..."></textarea>
 
-            <div class="studio-options">
+            <div class="studio-options music-options">
               <div>
-                <label for="musicGenre">Genre</label>
+                <label for="musicGenre">Genre / style</label>
                 <select id="musicGenre">
-                  <option value="electronic">Electronic</option>
-                  <option value="cinematic">Cinematic</option>
-                  <option value="ambient">Ambient</option>
-                  <option value="rock">Rock</option>
-                  <option value="lofi">Lo-fi</option>
+                  <option value="Pop">Pop</option>
+                  <option value="Hip-hop / Rap">Hip-hop / Rap</option>
+                  <option value="R&B / Soul">R&amp;B / Soul</option>
+                  <option value="EDM / Electronic">EDM / Electronic</option>
+                  <option value="Rock">Rock</option>
+                  <option value="Cinematic">Cinematic</option>
+                  <option value="Lo-fi">Lo-fi</option>
+                  <option value="Malayalam film music">Malayalam film music</option>
+                  <option value="Acoustic">Acoustic</option>
+                </select>
+              </div>
+              <div>
+                <label for="musicLanguage">Lyrics language</label>
+                <select id="musicLanguage">
+                  <option value="Keep the language of the supplied lyrics">Use lyrics' language</option>
+                  <option value="Malayalam">Malayalam</option>
+                  <option value="English">English</option>
+                  <option value="Hindi">Hindi</option>
+                  <option value="Tamil">Tamil</option>
+                  <option value="Spanish">Spanish</option>
+                  <option value="Other; follow the lyrics exactly">Other</option>
+                </select>
+              </div>
+              <div>
+                <label for="musicMood">Mood</label>
+                <select id="musicMood">
+                  <option value="Energetic and uplifting">Energetic</option>
+                  <option value="Emotional and heartfelt">Emotional</option>
+                  <option value="Romantic and warm">Romantic</option>
+                  <option value="Dark and cinematic">Dark / cinematic</option>
+                  <option value="Chill and relaxing">Chill</option>
+                  <option value="Powerful and epic">Epic</option>
+                </select>
+              </div>
+              <div>
+                <label for="musicVocal">Vocal direction</label>
+                <select id="musicVocal">
+                  <option value="Expressive lead vocals">Expressive vocals</option>
+                  <option value="Male lead vocal">Male vocal</option>
+                  <option value="Female lead vocal">Female vocal</option>
+                  <option value="Duet with harmonies">Duet</option>
+                  <option value="Instrumental only, no singing">Instrumental</option>
                 </select>
               </div>
             </div>
 
-            <button class="btn btn-primary btn-large" id="generateMusicButton">
-              ♫ Create music
-            </button>
-
-            <div class="studio-result" id="musicResult">
-              <span>♫</span>
-              <p>Your music will appear here when a generator is connected.</p>
+            <div class="studio-actions music-generator-actions">
+              <button class="btn btn-primary btn-large" id="generateMusicButton" type="button">
+                ♫ Prepare my song
+              </button>
+              <button class="btn btn-outline" id="copyMusicBriefButton" type="button">
+                Copy song brief
+              </button>
             </div>
+
+            <div class="studio-result" id="musicResult" aria-live="polite">
+              <span>♫</span>
+              <p>Add your lyrics and choose a style. NEXAR will prepare your song brief for the free music generator.</p>
+            </div>
+
+            <p class="studio-note music-free-note">
+              Free route: HeartMuLa offers a browser-based lyrics-to-song generator with free daily credits. NEXAR prepares and copies your lyrics and style brief; song rendering happens on HeartMuLa's website. Daily limits and availability can change.
+              <a href="https://heartmula.com/" target="_blank" rel="noopener noreferrer">Open HeartMuLa</a>
+            </p>
           </div>
         </div>
       </section>
