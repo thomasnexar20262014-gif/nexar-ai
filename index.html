@@ -903,35 +903,91 @@
       </section>
 
 
-      <!-- DASHBOARD: CODE STUDIO -->
+      <!-- DASHBOARD: PROFESSIONAL CODE STUDIO -->
       <section class="dashboard-view hidden" id="codeDashboard">
-        <div class="studio-dashboard">
-          <div class="eyebrow">NEXAR DEVELOPER LAB</div>
-          <h1>Code <span class="gradient-text">Studio</span></h1>
-          <p>Build, understand and improve your code.</p>
-
-          <div class="studio-workspace">
-            <label for="codeLanguage">Programming language</label>
-            <select id="codeLanguage">
-              <option value="javascript">JavaScript</option>
-              <option value="html">HTML</option>
-              <option value="css">CSS</option>
-              <option value="python">Python</option>
-              <option value="java">Java</option>
-              <option value="cpp">C++</option>
-            </select>
-
-            <label for="codePrompt">What do you want to build?</label>
-            <textarea id="codePrompt" rows="5" placeholder="Describe your coding project or paste code you want help with..."></textarea>
-
-            <button class="btn btn-primary btn-large" id="generateCodeButton">
-              ⌘ Generate code
-            </button>
-
-            <div class="studio-result" id="codeResult">
-              <span>⌘</span>
-              <p>Your code will appear here.</p>
+        <div class="studio-dashboard code-studio-shell">
+          <div class="code-studio-topline">
+            <div>
+              <div class="eyebrow">NEXAR DEVELOPER LAB</div>
+              <h1>Code <span class="gradient-text">Studio</span></h1>
+              <p class="code-studio-subtitle">Your AI workspace to build, debug, explain and refine code.</p>
             </div>
+            <div class="code-studio-status"><span></span> AI CODING WORKSPACE</div>
+          </div>
+
+          <div class="code-studio-grid">
+            <div class="code-studio-panel">
+              <div class="code-panel-heading">
+                <div><span class="code-panel-icon">⌘</span><strong>New coding task</strong></div>
+                <span class="code-panel-step">01 / INPUT</span>
+              </div>
+
+              <div class="code-control-grid">
+                <div class="code-control">
+                  <label for="codeTask">What should NEXAR do?</label>
+                  <select id="codeTask">
+                    <option value="generate">Generate code</option>
+                    <option value="debug">Find and fix bugs</option>
+                    <option value="explain">Explain my code</option>
+                    <option value="review">Review code quality</option>
+                    <option value="optimize">Optimize performance</option>
+                    <option value="convert">Convert to another language</option>
+                  </select>
+                </div>
+                <div class="code-control">
+                  <label for="codeLanguage">Programming language</label>
+                  <select id="codeLanguage">
+                    <option value="JavaScript">JavaScript</option>
+                    <option value="HTML">HTML</option>
+                    <option value="CSS">CSS</option>
+                    <option value="Python">Python</option>
+                    <option value="Java">Java</option>
+                    <option value="C++">C++</option>
+                    <option value="TypeScript">TypeScript</option>
+                    <option value="PHP">PHP</option>
+                    <option value="SQL">SQL</option>
+                    <option value="other">Other / choose the best fit</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="code-control code-task-description">
+                <label for="codePrompt">Describe your task</label>
+                <textarea id="codePrompt" rows="5" placeholder="Example: Build a responsive login page with email validation, a password field and a modern dark theme."></textarea>
+                <span class="code-hint">Be clear about what you want the code to do.</span>
+              </div>
+
+              <div class="code-control code-source-control">
+                <div class="code-source-heading">
+                  <label for="codeSource">Your existing code <span>(optional)</span></label>
+                  <span class="code-hint">Paste code for debugging, review or explanation</span>
+                </div>
+                <textarea id="codeSource" class="code-source-editor" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// Paste your code here..."></textarea>
+              </div>
+
+              <div class="code-studio-actions">
+                <button class="btn btn-primary btn-large" id="generateCodeButton">✦ Run with NEXAR AI</button>
+                <button class="btn btn-outline" id="clearCodeButton" type="button">Clear fields</button>
+              </div>
+              <p class="code-privacy-note"><span>ⓘ</span> Your task is sent to NEXAR AI chat to generate the response. Review code before running it.</p>
+            </div>
+
+            <aside class="code-studio-aside">
+              <div class="code-aside-card">
+                <div class="code-aside-icon">✧</div>
+                <h3>What you can do</h3>
+                <ul>
+                  <li><span>01</span> Create code from an idea</li>
+                  <li><span>02</span> Debug errors and explain fixes</li>
+                  <li><span>03</span> Understand unfamiliar code</li>
+                  <li><span>04</span> Improve readability and speed</li>
+                </ul>
+              </div>
+              <div class="code-aside-card code-tip-card">
+                <span class="code-tip-label">PRO TIP</span>
+                <p>Include the error message, expected result and a small code sample to get more accurate debugging help.</p>
+              </div>
+            </aside>
           </div>
         </div>
       </section>
@@ -1072,6 +1128,6 @@
       });
     })();
   </script>
-  <script src="script.js?v=20261218-audiodownload"></script>
+  <script src="script.js?v=20261218-codestudio1"></script>
 </body>
 </html>
